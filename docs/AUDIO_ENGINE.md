@@ -32,6 +32,13 @@ Dentro del DSP: preamplificación → paso alto y bajo → graves → 10 bandas 
 - **Es una guía visual,** no un instrumento de medida: aplica 3 dB por octava para repartir las barras.
 - **Bluetooth:** el retardo depende de lo que informe el dispositivo. Sin probar.
 
+### Guía de ecualización
+
+- **Qué compara:** el promedio de los últimos 10 segundos, ya ecualizados, con un balance típico aproximado de música grabada (`BalanceGuide`). El volumen no influye.
+- **Cuándo avisa:** si una zona sobresale más de 6 dB, u 8 dB por debajo de 80 Hz y por encima de 8 kHz. Como máximo, tres zonas y tras 6 segundos de música.
+- **Qué propone:** bajar el exceso menos 3 dB, con un tope de 6 dB, en la banda gráfica más próxima, y su equivalente paramétrico.
+- **Límites:** no mide los altavoces ni los audífonos, no sabe si el exceso es intencionado y no propone realces. La curva es orientativa y no se ha calibrado con una colección de música.
+
 ## Estabilidad
 
 - Biquads RBJ en forma directa I.

@@ -22,14 +22,16 @@ Los de metadatos son opcionales, se activan por separado en Ajustes y vienen **d
 
 | Herramienta oficial | Uso |
 |---|---|
-| [App Remote SDK](https://developer.spotify.com/documentation/android) 0.8.0 | Reproducir, pausar, saltar, desplazarse, estado, carátula y capacidades |
-| [Authentication Library](https://github.com/spotify/android-auth) 5.0.0 | Inicio de sesión con PKCE; permisos `app-remote-control`, `user-library-read`, `playlist-read-private` y `playlist-read-collaborative` (solo lectura) |
-| [Web API](https://developer.spotify.com/documentation/web-api) | Buscar canciones, artistas y álbumes; álbumes de un artista y pistas de un álbum; playlists, canciones y álbumes guardados |
+| [App Remote SDK](https://developer.spotify.com/documentation/android) 0.8.0 | Reproducir, pausar, saltar, desplazarse, aleatorio, repetición, añadir a la cola, guardar la canción, estado, carátula y capacidades |
+| [Authentication Library](https://github.com/spotify/android-auth) 5.0.0 | Inicio de sesión con PKCE; permisos `app-remote-control`, `user-library-read`, `playlist-read-private`, `playlist-read-collaborative`, `user-read-playback-state` (cola), `playlist-modify-private` y `playlist-modify-public` (añadir a una playlist) |
+| [Web API](https://developer.spotify.com/documentation/web-api) | Buscar canciones, artistas y álbumes; álbumes de un artista y pistas de un álbum; playlists, canciones y álbumes guardados; leer la cola; añadir una canción a una playlist |
 
 - **Configuración:** [guía de compilación](BUILD_GUIDE.md#configurar-spotify).
 - **Cuenta:** la Web API ya no informa del plan. Se usa la capacidad «reproducción a demanda» de App Remote. Sin ella, o mientras no se conoce, solo se ofrece reproducir y pausar, y las canciones se abren en Spotify.
 - **Errores:** sin instalar, sin sesión, sin permiso, sin conexión, versión antigua y enlace perdido se distinguen. Un enlace perdido se reintenta 3 veces.
 - **Playlists de otras personas:** en modo de desarrollo Spotify no entrega sus canciones, solo las de las propias o colaborativas. Se pueden reproducir o abrir en Spotify.
+- **Cola:** Spotify permite leerla y añadir al final, no ordenarla, quitar canciones ni elegir «Reproducir a continuación».
+- **Enlace obligatorio:** sus normas piden que títulos y portadas enlacen con Spotify. Está en el menú de cada canción y en la cabecera de cada playlist o álbum.
 - **Lo que no hace, por las normas de Spotify:** pasar por el DSP, mostrar letras de LRCLIB o un espectro, mezclar colas, ni recortar o animar sus carátulas.
 
 **Límites que conviene conocer antes de distribuir:**

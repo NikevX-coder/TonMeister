@@ -4,10 +4,8 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -17,15 +15,10 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.OpenInNew
-import androidx.compose.material.icons.filled.SkipNext
-import androidx.compose.material.icons.filled.SkipPrevious
 import androidx.compose.material.icons.outlined.Album
-import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -47,10 +40,13 @@ import com.tonmeister.domain.spotify.SpotifyLink
 import com.tonmeister.domain.spotify.SpotifyPlayback
 import com.tonmeister.domain.spotify.SpotifyPlayer
 import com.tonmeister.domain.spotify.SpotifyState
+import com.tonmeister.domain.spotify.SpotifyTrack
 import com.tonmeister.ui.R
 import com.tonmeister.ui.common.EmptyState
-import com.tonmeister.ui.player.PlayButton
+import com.tonmeister.ui.player.PlayerHeading
+import com.tonmeister.ui.player.PlayerLayout
 import com.tonmeister.ui.player.SeekBar
+import com.tonmeister.ui.player.Transport
 import com.tonmeister.ui.theme.TechnicalText
 import com.tonmeister.ui.theme.TmColors
 
@@ -85,33 +81,33 @@ fun SpotifyConnect(spotify: SpotifyPlayer) {
 
 /** Mando de Spotify dentro de la pantalla de reproducción. El audio y la cola son de su aplicación. */
 @Composable
-fun SpotifyPane(spotify: SpotifyPlayer, onSearch: () -> Unit) {
+fun SpotifyPane(spotify: SpotifyPlayer) {
     val s by spotify.state.collectAsStateWithLifecycle()
-    Column(Modifier.fillMaxSize().testTag("spotify_pane").verticalScroll(rememberScrollState()).padding(horizontal = 24.dp, vertical = 8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-        val playback = s.playback
-        when {
-            !s.loggedIn -> SpotifyConnect(spotify)
-            else -> {
-                if (playback != null) Playback(spotify, s, playback)
-                else if (s.link == SpotifyLink.CONNECTED) EmptyState(stringResource(R.string.spotify_idle), stringResource(R.string.spotify_idle_hint))
-                else if (s.error == null) Row(Modifier.padding(32.dp), Arrangement.spacedBy(16.dp), Alignment.CenterVertically) {
+    val playback = s.playback
+    Box(Modifier.fillMaxSize().testTag("spotify_pane")) {
+        if (s.loggedIn && playback != null) return@Box PlayerLayout(square = true, { SpotifyCover(playback.track, it) }) {
+            Playback(spotify, s, playback)
+            Notes(spotify, s)
+        }
+        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 24.dp, vertical = 8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+            when {
+                !s.loggedIn -> return@Column SpotifyConnect(spotify)
+                s.link == SpotifyLink.CONNECTED -> EmptyState(stringResource(R.string.spotify_idle), stringResource(R.string.spotify_idle_hint))
+                s.error == null -> Row(Modifier.padding(32.dp), Arrangement.spacedBy(16.dp), Alignment.CenterVertically) {
                     CircularProgressIndicator(Modifier.size(24.dp), strokeWidth = 2.dp)
                     Text(stringResource(R.string.spotify_connecting))
                 }
-                s.error?.let { Problem(spotify, it, s.errorDetail) }
-                if (s.onDemand == false) Text(stringResource(R.string.spotify_free), Modifier.padding(vertical = 8.dp), style = MaterialTheme.typography.bodySmall, color = TmColors.GrayText, textAlign = TextAlign.Center)
-                TextButton(onSearch) {
-                    Icon(Icons.Outlined.Search, null, Modifier.size(18.dp))
-                    Text(stringResource(R.string.spotify_search), Modifier.padding(start = 8.dp))
-                }
-                TextButton({ spotify.openInSpotify(playback?.track?.uri) }) {
-                    Icon(Icons.AutoMirrored.Outlined.OpenInNew, null, Modifier.size(18.dp))
-                    Text(stringResource(if (s.installed) R.string.spotify_open else R.string.spotify_get), Modifier.padding(start = 8.dp))
-                }
-                Text(stringResource(R.string.spotify_scope), style = MaterialTheme.typography.bodySmall, color = TmColors.GrayText, textAlign = TextAlign.Center)
             }
+            Notes(spotify, s)
         }
     }
+}
+
+@Composable
+private fun Notes(spotify: SpotifyPlayer, s: SpotifyState) = Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
+    s.error?.let { Problem(spotify, it, s.errorDetail) }
+    if (s.onDemand == false) Text(stringResource(R.string.spotify_free), Modifier.padding(vertical = 8.dp), style = MaterialTheme.typography.bodySmall, color = TmColors.GrayText, textAlign = TextAlign.Center)
+    Text(stringResource(R.string.spotify_scope), Modifier.padding(top = 8.dp), style = MaterialTheme.typography.bodySmall, color = TmColors.GrayText, textAlign = TextAlign.Center)
 }
 
 @Composable
@@ -125,34 +121,36 @@ private fun Problem(spotify: SpotifyPlayer, e: SpotifyError, detail: String?) = 
     Detail(detail)
     when (e) {
         SpotifyError.NOT_AUTHORIZED, SpotifyError.LOGIN_FAILED -> TextButton(spotify::login) { Text(stringResource(R.string.spotify_connect)) }
+        SpotifyError.NOT_INSTALLED -> Row {
+            TextButton({ spotify.openInSpotify(null) }) { Text(stringResource(R.string.spotify_get)) }
+            TextButton(spotify::retry) { Text(stringResource(R.string.spotify_retry)) }
+        }
         SpotifyError.COMMAND_FAILED -> TextButton(spotify::dismissError) { Text(stringResource(R.string.close)) }
         else -> TextButton(spotify::retry) { Text(stringResource(R.string.spotify_retry)) }
     }
+}
+
+/** Las normas de Spotify piden mostrar la portada entera, sin recortes, efectos ni controles encima. */
+@Composable
+private fun SpotifyCover(track: SpotifyTrack, modifier: Modifier) {
+    val shape = modifier.clip(RoundedCornerShape(8.dp))
+    val bitmap = track.artwork as? android.graphics.Bitmap
+    if (bitmap != null) Image(bitmap.asImageBitmap(), null, shape, contentScale = ContentScale.Fit)
+    else Box(shape.background(TmColors.Graphite), Alignment.Center) { Icon(Icons.Outlined.Album, null, Modifier.size(96.dp), tint = TmColors.Gray) }
 }
 
 @Composable
 private fun Playback(spotify: SpotifyPlayer, s: SpotifyState, p: SpotifyPlayback) {
     val position by spotify.positionMs.collectAsStateWithLifecycle(0L)
     val c = s.controls
-    // Las normas de Spotify piden mostrar la portada entera, sin recortes, efectos ni controles encima.
-    BoxWithConstraints(Modifier.fillMaxWidth(), Alignment.Center) {
-        val art = Modifier.size(minOf(maxWidth, 280.dp)).clip(RoundedCornerShape(8.dp))
-        val bitmap = p.track.artwork as? android.graphics.Bitmap
-        if (bitmap != null) Image(bitmap.asImageBitmap(), null, art, contentScale = ContentScale.Fit)
-        else Box(art.background(TmColors.Graphite), Alignment.Center) { Icon(Icons.Outlined.Album, null, Modifier.size(96.dp), tint = TmColors.Gray) }
-    }
-    Spacer(Modifier.height(16.dp))
-    Text(p.track.title, style = MaterialTheme.typography.headlineSmall, textAlign = TextAlign.Center)
-    p.track.artist?.let { Text(it, color = TmColors.Silver, textAlign = TextAlign.Center) }
-    p.track.album?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = TmColors.GrayText, textAlign = TextAlign.Center) }
+    PlayerHeading(p.track.title, listOfNotNull(p.track.artist, p.track.album).joinToString(" · "), null, p.track.saved) { spotify.setSaved(p.track.saved != true) }
     if (c.seek) SeekBar(p.track.uri, position, p.track.durationMs, onSeek = spotify::seekTo)
     else LinearProgressIndicator(
         { if (p.track.durationMs > 0) (position.toFloat() / p.track.durationMs).coerceIn(0f, 1f) else 0f },
         Modifier.fillMaxWidth().padding(vertical = 20.dp).height(2.dp), trackColor = TmColors.GraphiteHigh, drawStopIndicator = {}, gapSize = 0.dp,
     )
-    Row(horizontalArrangement = Arrangement.spacedBy(20.dp), verticalAlignment = Alignment.CenterVertically) {
-        IconButton(spotify::previous, Modifier.size(56.dp), enabled = c.previous) { Icon(Icons.Filled.SkipPrevious, stringResource(R.string.previous), Modifier.size(36.dp)) }
-        PlayButton(p.isPlaying, busy = false, spotify::togglePlay)
-        IconButton(spotify::next, Modifier.size(56.dp), enabled = c.next) { Icon(Icons.Filled.SkipNext, stringResource(R.string.next), Modifier.size(36.dp)) }
-    }
+    Transport(
+        p.isPlaying, busy = false, p.shuffle, p.repeat, spotify::togglePlay, spotify::previous, spotify::next, { spotify.setShuffle(!p.shuffle) }, { spotify.setRepeat(p.nextRepeat) },
+        canPrevious = c.previous, canNext = c.next, canShuffle = c.shuffle, canRepeat = c.repeat,
+    )
 }

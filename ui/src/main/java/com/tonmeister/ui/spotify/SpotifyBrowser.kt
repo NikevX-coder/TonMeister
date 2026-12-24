@@ -29,6 +29,7 @@ import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material.icons.automirrored.outlined.OpenInNew
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.outlined.Close
+import androidx.compose.material.icons.outlined.MoreVert
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -39,6 +40,9 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -91,6 +95,7 @@ sealed interface SpotifyList {
     data class Search(val query: String, val kind: Kind) : SpotifyList
     data class Saved(val kind: Kind) : SpotifyList
     data class Inside(val parent: SpotifyItem) : SpotifyList
+    data object Queue : SpotifyList
 }
 
 /** Listas de Spotify con paginación. Solo en memoria, y se olvidan al cambiar de cuenta. */
@@ -113,10 +118,19 @@ abstract class SpotifyBrowser(private val catalog: SpotifyCatalog, val spotify: 
                 _lists.value = emptyMap()
             }
         }
+        // Lo guardado o añadido desde la aplicación debe verse al volver a su lista.
+        viewModelScope.launch {
+            spotify.state.map { it.changes }.distinctUntilChanged().drop(1).collect {
+                _lists.value = _lists.value.filterKeys { it != SpotifyList.Saved(Kind.TRACK) && (it as? SpotifyList.Inside)?.parent?.kind != Kind.PLAYLIST }
+            }
+        }
     }
 
     /** Pide la primera página si aún no se ha pedido. */
     fun ensure(list: SpotifyList) { if (list !in _lists.value) load(list, 0) }
+
+    /** Vuelve a pedir la primera página sin vaciar antes lo que se ve. */
+    fun refresh(list: SpotifyList) { jobs[list]?.cancel(); load(list, 0) }
 
     fun more(list: SpotifyList) {
         val r = _lists.value[list] ?: return
@@ -131,6 +145,7 @@ abstract class SpotifyBrowser(private val catalog: SpotifyCatalog, val spotify: 
             val page = when (list) {
                 is SpotifyList.Search -> catalog.search(list.query, list.kind, offset)
                 is SpotifyList.Saved -> catalog.saved(list.kind, offset)
+                SpotifyList.Queue -> catalog.queue()
                 is SpotifyList.Inside -> when (list.parent.kind) {
                     Kind.ARTIST -> catalog.artistAlbums(list.parent, offset)
                     Kind.PLAYLIST -> catalog.playlistTracks(list.parent, offset)
@@ -139,7 +154,7 @@ abstract class SpotifyBrowser(private val catalog: SpotifyCatalog, val spotify: 
             }
             put(list) {
                 when (page) {
-                    is Remote.Success -> SpotifyResults(it.items + page.value.items, page.value.nextOffset)
+                    is Remote.Success -> SpotifyResults((if (offset == 0) emptyList() else it.items) + page.value.items, page.value.nextOffset)
                     is Remote.Failure -> it.copy(loading = false, failure = page.reason)
                     Remote.NotFound -> it.copy(loading = false, nextOffset = null)
                 }
@@ -163,6 +178,32 @@ class SpotifySearchViewModel @Inject constructor(catalog: SpotifyCatalog, spotif
 @HiltViewModel
 class SpotifyLibraryViewModel @Inject constructor(catalog: SpotifyCatalog, spotify: SpotifyPlayer) : SpotifyBrowser(catalog, spotify) {
     val kind = MutableStateFlow(Kind.PLAYLIST)
+}
+
+/** Lo que se puede hacer con una canción: ver la cola y añadirla a una playlist. */
+@HiltViewModel
+class SpotifyActionsViewModel @Inject constructor(private val catalog: SpotifyCatalog, spotify: SpotifyPlayer) : SpotifyBrowser(catalog, spotify) {
+    private val _failed = MutableStateFlow(false)
+    val failed = _failed.asStateFlow()
+    fun clear() { _failed.value = false }
+
+    fun add(playlist: SpotifyItem, trackUri: String, onDone: () -> Unit) = viewModelScope.launch {
+        _failed.value = false
+        if (catalog.addToPlaylist(playlist, trackUri) is Remote.Success) {
+            spotify.libraryChanged()
+            onDone()
+        } else _failed.value = true
+    }
+}
+
+@HiltViewModel
+class SpotifyDetailViewModel @Inject constructor(catalog: SpotifyCatalog, spotify: SpotifyPlayer) : SpotifyBrowser(catalog, spotify)
+
+/** Álbum o artista abierto desde el reproductor. */
+@Composable
+fun SpotifyDetailScreen(item: SpotifyItem, onBack: () -> Unit, vm: SpotifyDetailViewModel = hiltViewModel()) {
+    val path by vm.path.collectAsStateWithLifecycle()
+    Column(Modifier.fillMaxSize().testTag("spotify_detail")) { Opened(vm, path.lastOrNull() ?: item, if (path.isEmpty()) onBack else vm::up) }
 }
 
 @Composable
@@ -257,11 +298,11 @@ private fun Attribution(choose: Boolean) = Text(
 )
 
 @Composable
-private fun Opened(vm: SpotifyBrowser, parent: SpotifyItem) {
+private fun Opened(vm: SpotifyBrowser, parent: SpotifyItem, onUp: () -> Unit = vm::up) {
     val state by vm.spotify.state.collectAsStateWithLifecycle()
-    BackHandler(onBack = vm::up)
+    BackHandler(onBack = onUp)
     Row(Modifier.fillMaxWidth().padding(4.dp), verticalAlignment = Alignment.CenterVertically) {
-        IconButton(vm::up) { Icon(Icons.AutoMirrored.Outlined.ArrowBack, stringResource(R.string.back)) }
+        IconButton(onUp) { Icon(Icons.AutoMirrored.Outlined.ArrowBack, stringResource(R.string.back)) }
         Text(parent.title, Modifier.weight(1f), style = MaterialTheme.typography.titleLarge, maxLines = 2, overflow = TextOverflow.Ellipsis)
         if (state.controls.choose) IconButton({ vm.spotify.play(parent.uri) }) { Icon(Icons.Filled.PlayArrow, stringResource(R.string.play)) }
         IconButton({ vm.spotify.openInSpotify(parent.uri) }) { Icon(Icons.AutoMirrored.Outlined.OpenInNew, stringResource(R.string.spotify_open)) }
@@ -277,6 +318,8 @@ private fun Listing(vm: SpotifyBrowser, list: SpotifyList) {
     val r = lists[list] ?: SpotifyResults(loading = true)
     val parent = (list as? SpotifyList.Inside)?.parent
     val select = selection(vm, parent)
+    var menu by remember { mutableStateOf<SpotifyItem?>(null) }
+    menu?.let { t -> SpotifyTrackSheet(t, t.uri, t.title, t.subtitle, { menu = null }) }
     Column(Modifier.fillMaxSize()) {
         Attribution(state.controls.choose)
         val grid = r.items.firstOrNull()?.kind.let { it == Kind.PLAYLIST || it == Kind.ALBUM }
@@ -288,7 +331,7 @@ private fun Listing(vm: SpotifyBrowser, list: SpotifyList) {
             itemsIndexed(r.items, { i, it -> "$i${it.uri}" }) { i, item ->
                 if (i == r.items.lastIndex) LaunchedEffect(r.nextOffset) { vm.more(list) }
                 if (grid) CoverTile(item, Modifier.fillMaxWidth().aspectRatio(1f)) { select(item) }
-                else ResultRow(item, state.playback?.track?.uri == item.uri) { select(item) }
+                else ResultRow(item, state.playback?.track?.uri == item.uri, if (item.kind == Kind.TRACK) ({ menu = item }) else null) { select(item) }
             }
             item(span = { GridItemSpan(maxLineSpan) }) {
                 val failure = r.failure
@@ -304,11 +347,11 @@ private fun Listing(vm: SpotifyBrowser, list: SpotifyList) {
 }
 
 @Composable
-private fun Failure(vm: SpotifyBrowser, list: SpotifyList, reason: Remote.Reason) = when {
+internal fun Failure(vm: SpotifyBrowser, list: SpotifyList, reason: Remote.Reason) = when {
     reason != Remote.Reason.UNAUTHORIZED -> EmptyState(remoteMessage(reason)) { TextButton({ vm.retry(list) }) { Text(stringResource(R.string.spotify_retry)) } }
     list is SpotifyList.Inside && list.parent.kind == Kind.PLAYLIST -> EmptyState(stringResource(R.string.spotify_playlist_closed), stringResource(R.string.spotify_playlist_closed_hint))
     // Las cuentas conectadas antes de existir esta sección no concedieron el permiso para leerla.
-    list is SpotifyList.Saved -> EmptyState(stringResource(R.string.spotify_permission), stringResource(R.string.spotify_permission_hint)) {
+    list is SpotifyList.Saved || list is SpotifyList.Queue -> EmptyState(stringResource(R.string.spotify_permission), stringResource(R.string.spotify_permission_hint)) {
         TextButton(vm.spotify::login) { Text(stringResource(R.string.spotify_permission_action)) }
     }
     else -> EmptyState(stringResource(R.string.spotify_err_not_authorized)) { TextButton(vm.spotify::login) { Text(stringResource(R.string.spotify_connect)) } }
@@ -329,8 +372,8 @@ private fun CoverTile(item: SpotifyItem, cover: Modifier, modifier: Modifier = M
 }
 
 @Composable
-private fun ResultRow(item: SpotifyItem, current: Boolean, onClick: () -> Unit) = Row(
-    Modifier.fillMaxWidth().clickable(onClick = onClick).heightIn(min = 64.dp).padding(horizontal = 16.dp, vertical = 6.dp),
+internal fun ResultRow(item: SpotifyItem, current: Boolean, onMore: (() -> Unit)? = null, onClick: (() -> Unit)? = null) = Row(
+    Modifier.fillMaxWidth().then(if (onClick == null) Modifier else Modifier.clickable(onClick = onClick)).heightIn(min = 64.dp).padding(horizontal = 16.dp, vertical = 6.dp),
     verticalAlignment = Alignment.CenterVertically,
 ) {
     Cover(item, Modifier.size(48.dp))
@@ -339,4 +382,5 @@ private fun ResultRow(item: SpotifyItem, current: Boolean, onClick: () -> Unit) 
         item.subtitle?.let { Text(it, maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.bodySmall, color = TmColors.GrayText) }
     }
     item.durationMs?.let { Text(formatDuration(it), style = TechnicalText, color = TmColors.GrayText) }
+    if (onMore != null) IconButton(onMore) { Icon(Icons.Outlined.MoreVert, stringResource(R.string.more_options), tint = TmColors.GrayText) }
 }

@@ -20,7 +20,9 @@ import kotlinx.serialization.json.Json
 import okhttp3.FormBody
 import okhttp3.HttpUrl
 import okhttp3.HttpUrl.Companion.toHttpUrl
+import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.Request
+import okhttp3.RequestBody.Companion.toRequestBody
 
 /** Vacío [clientId]: la compilación no está registrada en Spotify y la fuente queda deshabilitada. */
 data class SpotifyConfig(val clientId: String) {
@@ -80,6 +82,8 @@ class SpotifyWebApi(
     }
     @Serializable private class Album(val name: String, val images: List<Image>? = null)
     @Serializable private class Paging(val items: List<Entry?> = emptyList(), val next: String? = null)
+    @Serializable private class Queue(val queue: List<Entry?> = emptyList())
+    @Serializable private class Added(val uris: List<String>)
     @Serializable private class Results(val tracks: Paging? = null, val artists: Paging? = null, val albums: Paging? = null)
 
     /** Canjea el código de autorización. */
@@ -115,6 +119,16 @@ class SpotifyWebApi(
     override suspend fun playlistTracks(playlist: SpotifyItem, offset: Int) =
         get(related("playlists", playlist, "items", offset)) { json.decodeFromString<SavedPaging>(it).unwrap().toDomain(Kind.TRACK, offset) }
 
+    override suspend fun queue() = get(base.newBuilder().addPathSegment("me").addPathSegment("player").addPathSegment("queue").build()) {
+        Paging(json.decodeFromString<Queue>(it).queue).toDomain(Kind.TRACK, 0)
+    }
+
+    override suspend fun addToPlaylist(playlist: SpotifyItem, trackUri: String): Remote<Unit> {
+        val url = base.newBuilder().addPathSegment("playlists").addPathSegment(playlist.id).addPathSegment("items").build()
+        val body = json.encodeToString(Added(listOf(trackUri))).toRequestBody("application/json".toMediaType())
+        return authorized { Request.Builder().url(url).post(body) }.map { }
+    }
+
     private fun related(type: String, item: SpotifyItem, what: String, offset: Int) =
         base.newBuilder().addPathSegment(type).addPathSegment(item.id).addPathSegment(what).addQueryParameter("offset", "$offset").build()
 
@@ -142,18 +156,21 @@ class SpotifyWebApi(
         nextOffset = if (next != null && items.isNotEmpty()) offset + items.size else null,
     )
 
-    private suspend fun get(url: HttpUrl, parse: (String) -> SpotifyPage): Remote<SpotifyPage> {
+    private suspend fun get(url: HttpUrl, parse: (String) -> SpotifyPage): Remote<SpotifyPage> =
+        authorized { Request.Builder().url(url) }.map { parse(it.decodeToString()) }
+
+    private suspend fun authorized(request: () -> Request.Builder): Remote<ByteArray> {
         val token = when (val t = accessToken()) { is Remote.Success -> t.value; is Remote.Failure -> return t; Remote.NotFound -> return Remote.NotFound }
-        var result = call(url, token)
+        var result = call(request(), token)
         // Un token puede anularse antes de caducar: se renueva y se repite una sola vez.
         if (result is Remote.Failure && result.reason == Reason.UNAUTHORIZED) {
-            result = when (val t = accessToken(rejected = token)) { is Remote.Success -> call(url, t.value); is Remote.Failure -> t; Remote.NotFound -> result }
+            result = when (val t = accessToken(rejected = token)) { is Remote.Success -> call(request(), t.value); is Remote.Failure -> t; Remote.NotFound -> result }
         }
-        return result.map { parse(it.decodeToString()) }
+        return result
     }
 
-    private suspend fun call(url: HttpUrl, token: String) =
-        api.send(limiter, Request.Builder().url(url).header("Authorization", "Bearer $token"))
+    private suspend fun call(request: Request.Builder, token: String) =
+        api.send(limiter, request.header("Authorization", "Bearer $token"))
 
     private suspend fun accessToken(rejected: String? = null): Remote<String> = refreshing.withLock {
         val saved = store.load() ?: return Remote.Failure(Reason.UNAUTHORIZED)

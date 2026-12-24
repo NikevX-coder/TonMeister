@@ -1,5 +1,18 @@
 # Cambios
 
+## 0.4.0 — sin publicar
+
+### Añadido
+
+- **Guía de ecualización en el espectro:** resalta las bandas que sobresalen de forma sostenida, con su frecuencia, y propone cuánto bajar y dónde.
+- **Reproductor de Spotify a la par del local:** aleatorio, repetición, favorito, cola, menú de la canción y vista horizontal.
+- **Menú de las canciones de Spotify:** añadir a la cola o a una playlist, ir al álbum o al artista.
+
+### Cambiado
+
+- «Buscar en Spotify» y «Abrir en Spotify» salen de la pantalla de reproducción. La búsqueda sigue en Inicio y Biblioteca; el enlace a Spotify, que sus normas exigen, queda en el menú de la canción.
+- **Permisos de Spotify:** ver la cola y añadir a playlists exige volver a dar permiso una vez.
+
 ## 0.3.0 — 2026-12-24
 
 ### Añadido

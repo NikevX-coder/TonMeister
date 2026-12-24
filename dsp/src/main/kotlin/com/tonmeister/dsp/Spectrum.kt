@@ -108,11 +108,18 @@ class SpectrumAnalyzer(val bands: Int = 32) {
     private val edges = DoubleArray(bands + 1) { LOW * (HIGH / LOW).pow(it.toDouble() / bands) }
 
     val levels = FloatArray(bands)
+    private val power = DoubleArray(bands)
+    /** Avisa de los excesos sostenidos. No depende de la sensibilidad, que solo cambia el dibujo. */
+    val guide = BalanceGuide(edges)
     val isSilent get() = levels.all { it == 0f }
 
     /** [samples] de tamaño [SIZE]; null deja caer las barras. [sensitivity] de 0 a 1. */
     fun update(samples: FloatArray?, sampleRate: Int, sensitivity: Float, dtSeconds: Double) {
-        if (samples != null) transform(samples)
+        if (samples != null) {
+            transform(samples)
+            for (b in 0 until bands) power[b] = energy(b, sampleRate)
+            guide.add(power, dtSeconds.coerceAtMost(0.1))
+        }
         val fall = exp(-dtSeconds / RELEASE_S).toFloat()
         val rise = 1 - exp(-dtSeconds / ATTACK_S).toFloat()
         for (b in 0 until bands) {
@@ -137,6 +144,22 @@ class SpectrumAnalyzer(val bands: Int = 32) {
         val shown = db + TILT_DB * log2(center / 1000) + (sensitivity.coerceIn(0f, 1f) - 0.5) * 2 * SENSITIVITY_DB
         return ((shown + RANGE_DB) / RANGE_DB).coerceIn(0.0, 1.0).toFloat()
     }
+
+    /** Energía de la banda: densidad media por su ancho, comparable entre bandas aunque en graves quepan en un solo punto. */
+    private fun energy(band: Int, sampleRate: Int): Double {
+        val hz = sampleRate.toDouble() / SIZE
+        if (edges[band + 1] >= sampleRate / 2) return 0.0
+        val first = (edges[band] / hz).toInt() + 1
+        val last = (edges[band + 1] / hz).toInt()
+        val density = if (last > first) (first..last).sumOf { square(it) } / (last - first + 1) else {
+            val x = kotlin.math.sqrt(edges[band] * edges[band + 1]) / hz
+            val k = x.toInt().coerceAtLeast(1)
+            square(k) + (square(k + 1) - square(k)) * (x - k).coerceIn(0.0, 1.0)
+        }
+        return density * (edges[band + 1] - edges[band]) / hz
+    }
+
+    private fun square(k: Int) = magnitude(k).let { it * it }
 
     /** Amplitud: 1 para un seno a plena escala. */
     private fun magnitude(k: Int) = kotlin.math.hypot(re[k], im[k]) * 4.0 / SIZE

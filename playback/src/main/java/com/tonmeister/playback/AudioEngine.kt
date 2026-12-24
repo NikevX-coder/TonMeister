@@ -21,7 +21,10 @@ import com.tonmeister.domain.audio.DspMeters
 import com.tonmeister.domain.audio.OutputDevice
 import com.tonmeister.domain.audio.OutputDiagnostics
 import com.tonmeister.domain.audio.PcmFormat
+import com.tonmeister.domain.player.BandExcess
+import com.tonmeister.domain.player.SpectrumFrame
 import com.tonmeister.domain.player.SpectrumMonitor
+import com.tonmeister.dsp.BalanceGuide
 import com.tonmeister.dsp.SpectrumAnalyzer
 import dagger.hilt.android.qualifiers.ApplicationContext
 import javax.inject.Inject
@@ -71,14 +74,23 @@ class AudioEngine @Inject constructor(
         tap.enable()
         try {
             var last = System.nanoTime()
-            emit(analyzer.levels.copyOf())
+            var guided = last
+            var excesses: List<BandExcess>? = null
+            emit(SpectrumFrame(analyzer.levels.copyOf()))
             while (true) {
                 val sounding = tap.read(samples)
                 val now = System.nanoTime()
                 // En pausa, con las barras ya vacías, basta con mirar de vez en cuando si vuelve a sonar.
                 if (!sounding && analyzer.isSilent) delay(IDLE_MS) else {
                     analyzer.update(samples.takeIf { sounding }, tap.sampleRate, sensitivity(), (now - last) * 1e-9)
-                    emit(analyzer.levels.copyOf())
+                    // Es un promedio: basta con revisarlo dos veces por segundo.
+                    if (now - guided > GUIDE_NS) {
+                        guided = now
+                        excesses = analyzer.guide.result(tap.sampleRate)?.map {
+                            BandExcess(it.from..it.to, it.frequency, it.excessDb, it.cutDb, it.q, BalanceGuide.nearest(it.frequency, AudioSettings.GRAPHIC_FREQUENCIES))
+                        }
+                    }
+                    emit(SpectrumFrame(analyzer.levels.copyOf(), excesses))
                     delay(FRAME_MS)
                 }
                 last = now
@@ -91,6 +103,7 @@ class AudioEngine @Inject constructor(
     private companion object {
         const val FRAME_MS = 25L
         const val IDLE_MS = 200L
+        const val GUIDE_NS = 500_000_000L
     }
 
     private fun db(linear: Double) = if (linear <= 1e-7) Double.NEGATIVE_INFINITY else 20 * log10(linear)

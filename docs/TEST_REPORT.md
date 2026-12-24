@@ -9,12 +9,12 @@
 
 | Conjunto | Ejecutadas | Correctas | Fallidas | Omitidas |
 |---|---|---|---|---|
-| Unitarias `:domain` | 20 | 20 | 0 | 0 |
-| Unitarias `:dsp` | 21 | 21 | 0 | 0 |
-| Unitarias `:integrations` (servidor simulado) | 22 | 22 | 0 | 0 |
+| Unitarias `:domain` | 22 | 22 | 0 | 0 |
+| Unitarias `:dsp` | 26 | 26 | 0 | 0 |
+| Unitarias `:integrations` (servidor simulado) | 23 | 23 | 0 | 0 |
 | Instrumentadas `:data` | 18 | 18 | 0 | 0 |
 | Instrumentadas `:playback` | 38 | 17 | 0 | 21 |
-| Instrumentadas `:app` | 30 | 30 | 0 | 0 |
+| Instrumentadas `:app` | 34 | 34 | 0 | 0 |
 | Servicios reales (`LiveProvidersTest`, 2026-12-23) | 2 | 1 | **1** | 0 |
 | Lint | — | 0 errores | — | 24 avisos |
 
@@ -51,6 +51,7 @@
 | Cambiar entre los tres modos | Se recuerda y no corta la música | `InterfaceTest`, `RepositoriesTest` | 2026-12-24 | Vertical y horizontal revisados | Correcta |
 | Letras | Línea activa y corrección de ±0,25 s | `InterfaceTest`, revisión manual | 2026-12-24 | Archivo de prueba con tres líneas | Correcta |
 | Espectro | Cada tono sube su barra; se vacía en pausa | `SpectrumTest`, `PlaybackTest` | 2026-12-24 | | Correcta |
+| Guía de ecualización | Señala el exceso, calla con una mezcla equilibrada y el aviso desaparece al corregir | `BalanceGuideTest`, `PlaybackTest`, revisión visual | 2026-12-24 | Señales sintéticas; sin probar con música comercial ni en un teléfono | Correcta |
 | Espectro y señal | REFERENCE entrega los mismos bytes con el espectro activo | `FormatTest` con WAV | 2026-12-24 | | Correcta |
 | Batería, memoria y fluidez | — | — | — | Requiere un teléfono | **No verificada** |
 
@@ -63,6 +64,7 @@
 | Credenciales | Cifradas; se borran al desconectar | `RepositoriesTest` | 2026-12-24 | | Correcta |
 | Sin configurar y sin conectar | Se explican y no afectan a lo local | `InterfaceTest`, revisión manual | 2026-12-24 | La segunda, con un identificador ficticio y sin iniciar sesión | Correcta |
 | Abrir el navegador y volver a la app | Distingue rechazo, código no válido y estado ajeno, y muestra el motivo | Revisión manual con respuestas simuladas | 2026-12-24 | Client ID real, sin iniciar sesión | Correcta |
+| Reproductor: aleatorio, repetición, favorito, cola, menú y añadir a playlist | Según lo esperado | `SpotifyLibraryTest`, `SpotifyWebApiTest`, `SpotifyStateTest` | 2026-12-24 | Cuenta y servidor simulados; sin probar con Spotify real | Correcta |
 | Biblioteca: playlists, canciones, álbumes, permiso que falta y playlist ajena | Según lo esperado | `SpotifyLibraryTest`, `SpotifyWebApiTest` | 2026-12-24 | Cuenta y servidor simulados | Correcta |
 | Inicio de sesión real y conexión | Funciona | Informe del usuario en su teléfono | 2026-12-24 | Sin detalle de cada control | Parcial |
 | Biblioteca con una cuenta real | — | — | — | Requiere volver a dar permiso | **No verificada** |

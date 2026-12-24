@@ -20,10 +20,13 @@ import com.spotify.protocol.client.CallResult
 import com.spotify.protocol.types.Empty
 import com.spotify.protocol.types.Image
 import com.spotify.protocol.types.PlayerState
+import com.spotify.protocol.types.Repeat
 import com.tonmeister.domain.metadata.Remote
 import com.tonmeister.domain.playback.PlaybackController
+import com.tonmeister.domain.playback.RepeatMode
 import com.tonmeister.domain.spotify.SpotifyCatalog
 import com.tonmeister.domain.spotify.SpotifyError
+import com.tonmeister.domain.spotify.SpotifyItem
 import com.tonmeister.domain.spotify.SpotifyLink
 import com.tonmeister.domain.spotify.SpotifyPlayback
 import com.tonmeister.domain.spotify.SpotifyPlayer
@@ -205,19 +208,33 @@ class SpotifyRemote @Inject constructor(
         _state.update {
             it.copy(
                 playback = SpotifyPlayback(
-                    SpotifyTrack(t.uri, t.name.orEmpty(), t.artists?.mapNotNull { a -> a.name }?.joinToString(", ")?.ifEmpty { null }, t.album?.name, t.duration, old?.artwork),
+                    SpotifyTrack(
+                        t.uri, t.name.orEmpty(), t.artists?.mapNotNull { a -> a.name }?.joinToString(", ")?.ifEmpty { null }, t.album?.name, t.duration, old?.artwork,
+                        item(SpotifyItem.Kind.ALBUM, t.album?.uri, t.album?.name), item(SpotifyItem.Kind.ARTIST, t.artist?.uri, t.artist?.name), old?.saved,
+                    ),
                     isPlaying = !p.isPaused, canSkipNext = r.canSkipNext, canSkipPrevious = r.canSkipPrev, canSeek = r.canSeek,
+                    shuffle = p.playbackOptions.isShuffling,
+                    repeat = when (p.playbackOptions.repeatMode) { Repeat.ONE -> RepeatMode.ONE; Repeat.ALL -> RepeatMode.ALL; else -> RepeatMode.OFF },
+                    canShuffle = r.canToggleShuffle, canRepeatAll = r.canRepeatContext, canRepeatOne = r.canRepeatTrack,
                 ),
             )
         }
+        if (old == null) remote?.userApi?.getLibraryState(t.uri)?.setResultCallback { l -> track(t.uri) { it.copy(saved = if (l.isAdded || l.canAdd) l.isAdded else null) } }
         if (old?.artwork == null && t.imageUri != null) {
-            remote?.imagesApi?.getImage(t.imageUri, Image.Dimension.LARGE)?.setResultCallback { image: Bitmap ->
-                _state.update { s ->
-                    val now = s.playback
-                    if (now?.track?.uri != t.uri) s else s.copy(playback = now.copy(track = now.track.copy(artwork = image)))
-                }
-            }
+            remote?.imagesApi?.getImage(t.imageUri, Image.Dimension.LARGE)?.setResultCallback { image: Bitmap -> track(t.uri) { it.copy(artwork = image) } }
         }
+    }
+
+    /** Completa la canción [uri] si todavía es la que suena. */
+    private fun track(uri: String, change: (SpotifyTrack) -> SpotifyTrack) = _state.update { s ->
+        val now = s.playback
+        if (now?.track?.uri != uri) s else s.copy(playback = now.copy(track = change(now.track)))
+    }
+
+    private fun item(kind: SpotifyItem.Kind, uri: String?, name: String?): SpotifyItem? {
+        val prefix = "spotify:${kind.name.lowercase()}:"
+        if (uri?.startsWith(prefix) != true || name.isNullOrEmpty()) return null
+        return SpotifyItem(kind, uri.removePrefix(prefix), uri, name, null, null)
     }
 
     private fun command(allowed: Boolean, call: PlayerApi.() -> CallResult<Empty>) {
@@ -248,6 +265,22 @@ class SpotifyRemote @Inject constructor(
     override fun next() = command(_state.value.controls.next) { skipNext() }
     override fun previous() = command(_state.value.controls.previous) { skipPrevious() }
     override fun seekTo(positionMs: Long) = command(_state.value.controls.seek) { seekTo(positionMs) }
+
+    override fun setShuffle(on: Boolean) = command(_state.value.controls.shuffle) { setShuffle(on) }
+    override fun setRepeat(mode: RepeatMode) = command(_state.value.controls.repeat) {
+        setRepeat(when (mode) { RepeatMode.OFF -> Repeat.OFF; RepeatMode.ONE -> Repeat.ONE; RepeatMode.ALL -> Repeat.ALL })
+    }
+    override fun addToQueue(uri: String) = command(_state.value.controls.choose) { queue(uri) }
+
+    override fun setSaved(saved: Boolean) {
+        val uri = _state.value.playback?.track?.uri ?: return
+        val api = remote?.userApi ?: return
+        (if (saved) api.addToLibrary(uri) else api.removeFromLibrary(uri))
+            .setResultCallback { track(uri) { it.copy(saved = saved) }; libraryChanged() }
+            .setErrorCallback { fail(SpotifyError.COMMAND_FAILED, it.message) }
+    }
+
+    override fun libraryChanged() = _state.update { it.copy(changes = it.changes + 1) }
 
     override fun openInSpotify(uri: String?) {
         val target = if (installed()) (uri ?: "spotify:").toUri() else "market://details?id=$PACKAGE".toUri()

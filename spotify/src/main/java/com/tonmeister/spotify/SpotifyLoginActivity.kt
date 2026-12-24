@@ -39,7 +39,7 @@ class SpotifyLoginActivity : ComponentActivity() {
         if (savedInstanceState != null) return
         if (!config.configured) return finish()
         val request = AuthorizationRequest.Builder(config.clientId, AuthorizationResponse.Type.CODE, SpotifyConfig.REDIRECT_URI)
-            .setScopes(arrayOf("app-remote-control", "user-library-read", "playlist-read-private", "playlist-read-collaborative")).setState(state)
+            .setScopes(SCOPES).setState(state)
             .setPkceInformation(PKCEInformation.sha256(pkce.verifier, pkce.challenge)).build()
         login.launch(AuthorizationClient.createLoginActivityIntent(this, request))
     }
@@ -55,3 +55,9 @@ class SpotifyLoginActivity : ComponentActivity() {
         const val STATE = "state"
     }
 }
+
+/** Mando; lectura de la biblioteca; cola; y añadir canciones a una playlist, que solo ocurre cuando el usuario lo pide. */
+private val SCOPES = arrayOf(
+    "app-remote-control", "user-library-read", "playlist-read-private", "playlist-read-collaborative",
+    "user-read-playback-state", "playlist-modify-private", "playlist-modify-public",
+)

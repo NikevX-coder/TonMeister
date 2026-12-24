@@ -98,13 +98,21 @@ class PlaybackTest {
     @Test fun el_espectro_sigue_a_lo_que_suena_y_se_vacia_en_pausa() = runBlocking {
         player.play(tracks("Tono largo"))
         await("suena") { it.isPlaying }
-        val bars = withTimeout(8_000) { app.spectrum().frames { 0.5f }.first { it.max() > 0.5f } }
+        val bars = withTimeout(8_000) { app.spectrum().frames { 0.5f }.first { it.levels.max() > 0.5f } }.levels
         assertTrue("Un tono puro levanta pocas barras: ${bars.toList()}", bars.count { it > 0.5f } <= bars.size / 3)
         assertTrue(player.state.value.isPlaying)
         player.togglePlay()
         await("pausa") { !it.isPlaying }
-        withTimeout(8_000) { app.spectrum().frames { 0.5f }.first { f -> f.all { it == 0f } } }
+        withTimeout(8_000) { app.spectrum().frames { 0.5f }.first { f -> f.levels.all { it == 0f } } }
         Unit
+    }
+
+    @Test fun la_guia_senala_el_exceso_de_lo_que_suena() = runBlocking {
+        player.play(tracks("Tono largo"))
+        await("suena") { it.isPlaying }
+        val frame = withTimeout(20_000) { app.spectrum().frames { 0.5f }.first { !it.excesses.isNullOrEmpty() } }
+        val loudest = frame.levels.indices.maxBy { frame.levels[it] }
+        assertTrue("Barra $loudest, avisos ${frame.excesses}", loudest in frame.excesses!!.first().bars)
     }
 
     @Test fun un_archivo_danado_se_avisa_y_se_salta() {

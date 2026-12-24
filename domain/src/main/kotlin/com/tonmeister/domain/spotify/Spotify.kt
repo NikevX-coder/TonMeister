@@ -1,6 +1,7 @@
 package com.tonmeister.domain.spotify
 
 import com.tonmeister.domain.metadata.Remote
+import com.tonmeister.domain.playback.RepeatMode
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.StateFlow
 
@@ -29,12 +30,27 @@ enum class SpotifyLink { DISCONNECTED, CONNECTING, CONNECTED }
 /** [artwork] es la imagen original que entrega Spotify; no se recorta ni se modifica. */
 data class SpotifyTrack(
     val uri: String, val title: String, val artist: String?, val album: String?, val durationMs: Long, val artwork: Any? = null,
-)
+    val albumItem: SpotifyItem? = null, val artistItem: SpotifyItem? = null,
+    /** Guardada en «Canciones que te gustan». Null: no se sabe o no se puede guardar. */
+    val saved: Boolean? = null,
+) {
+    /** Null si no es una canción, como un pódcast o un anuncio. */
+    val item get() = if (uri.startsWith(TRACK)) SpotifyItem(SpotifyItem.Kind.TRACK, uri.removePrefix(TRACK), uri, title, artist, null, durationMs) else null
+
+    private companion object { const val TRACK = "spotify:track:" }
+}
 
 data class SpotifyPlayback(
     val track: SpotifyTrack, val isPlaying: Boolean,
     val canSkipNext: Boolean, val canSkipPrevious: Boolean, val canSeek: Boolean,
-)
+    val shuffle: Boolean = false, val repeat: RepeatMode = RepeatMode.OFF,
+    val canShuffle: Boolean = false, val canRepeatAll: Boolean = false, val canRepeatOne: Boolean = false,
+) {
+    /** El siguiente modo de repetición que admite lo que suena. */
+    val nextRepeat get() = generateSequence(repeat) { RepeatMode.entries[(it.ordinal + 1) % RepeatMode.entries.size] }.drop(1).first {
+        when (it) { RepeatMode.OFF -> true; RepeatMode.ALL -> canRepeatAll; RepeatMode.ONE -> canRepeatOne }
+    }
+}
 
 data class SpotifyState(
     val configured: Boolean = false,
@@ -49,6 +65,8 @@ data class SpotifyState(
     val errorDetail: String? = null,
     /** Aumenta con cada inicio de sesión: los permisos pueden haber cambiado. */
     val session: Int = 0,
+    /** Aumenta al guardar o quitar algo de la cuenta desde aquí. */
+    val changes: Int = 0,
 ) {
     /**
      * Lo permitido a esta cuenta. Sin la confirmación de Premium solo queda reproducir y pausar: es lo que
@@ -60,11 +78,15 @@ data class SpotifyState(
         previous = premium && playback?.canSkipPrevious == true,
         seek = premium && playback?.canSeek == true,
         choose = premium,
+        shuffle = premium && playback?.canShuffle == true,
+        repeat = premium && playback?.run { canRepeatAll || canRepeatOne } == true,
     )
     private val premium get() = link == SpotifyLink.CONNECTED && onDemand == true
 }
 
-data class SpotifyControls(val toggle: Boolean, val next: Boolean, val previous: Boolean, val seek: Boolean, val choose: Boolean)
+data class SpotifyControls(
+    val toggle: Boolean, val next: Boolean, val previous: Boolean, val seek: Boolean, val choose: Boolean, val shuffle: Boolean = false, val repeat: Boolean = false,
+)
 
 /** Spotify suena en su propia aplicación. Nada de esto pasa por la cola, la sesión ni el DSP locales. */
 interface SpotifyPlayer {
@@ -88,6 +110,13 @@ interface SpotifyPlayer {
     fun next()
     fun previous()
     fun seekTo(positionMs: Long)
+    fun setShuffle(on: Boolean)
+    fun setRepeat(mode: RepeatMode)
+    /** Guarda o quita la canción que suena de «Canciones que te gustan». */
+    fun setSaved(saved: Boolean)
+    fun addToQueue(uri: String)
+    /** Algo cambió en la cuenta: las listas ya leídas dejan de valer. */
+    fun libraryChanged()
     /** Abre el elemento en Spotify, o su ficha en la tienda si no está instalado. */
     fun openInSpotify(uri: String?)
     fun dismissError()
@@ -103,6 +132,9 @@ interface SpotifyCatalog {
     suspend fun saved(kind: SpotifyItem.Kind, offset: Int = 0): Remote<SpotifyPage>
     /** Spotify solo entrega el contenido de las playlists propias o colaborativas. */
     suspend fun playlistTracks(playlist: SpotifyItem, offset: Int = 0): Remote<SpotifyPage>
+    /** Lo siguiente en Spotify. Su API permite leer la cola y añadir, pero no ordenarla ni quitar canciones. */
+    suspend fun queue(): Remote<SpotifyPage>
+    suspend fun addToPlaylist(playlist: SpotifyItem, trackUri: String): Remote<Unit>
 }
 
 data class SpotifyTokens(val access: String, val refresh: String?, val expiresAtMs: Long) {

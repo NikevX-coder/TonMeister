@@ -145,4 +145,20 @@ class SpotifyWebApiTest {
         assertEquals(listOf("Uno", 3), listOf(t.title, t.position))
         assertEquals("/v1/playlists/p/items", server.takeRequest().url.encodedPath)
     }
+
+    @Test fun `la cola se lee y anadir a una playlist envia solo la cancion`() = runBlocking {
+        val web = web(Store(valid))
+        reply(200, """{"currently_playing":{"id":"n","uri":"spotify:track:n","name":"Ahora","type":"track"},"queue":[{"id":"t","uri":"spotify:track:t","name":"Luego","type":"track"},
+            {"id":"e","uri":"spotify:episode:e","name":"Pódcast","type":"episode"}]}""")
+        assertEquals(listOf("Luego"), (web.queue() as Remote.Success).value.items.map { it.title })
+        assertEquals("/v1/me/player/queue", server.takeRequest().url.encodedPath)
+
+        val list = SpotifyItem(Kind.PLAYLIST, "p", "spotify:playlist:p", "Mía", null, null)
+        reply(201, """{"snapshot_id":"x"}""")
+        assertTrue(web.addToPlaylist(list, "spotify:track:t") is Remote.Success)
+        val sent = server.takeRequest()
+        assertEquals(listOf("POST", "/v1/playlists/p/items", """{"uris":["spotify:track:t"]}"""), listOf(sent.method, sent.url.encodedPath, sent.body?.utf8()))
+        repeat(2) { reply(403) }
+        assertEquals(Reason.UNAUTHORIZED, (web.addToPlaylist(list, "spotify:track:t") as Remote.Failure).reason)
+    }
 }

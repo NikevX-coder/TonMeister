@@ -1,5 +1,6 @@
 package com.tonmeister.domain
 
+import com.tonmeister.domain.playback.RepeatMode
 import com.tonmeister.domain.spotify.SpotifyControls
 import com.tonmeister.domain.spotify.SpotifyLink
 import com.tonmeister.domain.spotify.SpotifyPlayback
@@ -23,5 +24,19 @@ class SpotifyStateTest {
         val ad = linked.copy(onDemand = true, playback = playing.copy(canSkipNext = false, canSeek = false))
         assertEquals(SpotifyControls(toggle = true, next = false, previous = true, seek = false, choose = true), ad.controls)
         assertEquals(SpotifyControls(false, false, false, false, false), linked.copy(onDemand = true, link = SpotifyLink.DISCONNECTED).controls)
+    }
+
+    @Test fun `aleatorio y repeticion siguen a la cuenta y a lo que admite la pista`() {
+        val all = playing.copy(canShuffle = true, canRepeatAll = true)
+        assertEquals(listOf(true, true), linked.copy(onDemand = true, playback = all).controls.run { listOf(shuffle, repeat) })
+        assertEquals(listOf(false, false), linked.copy(onDemand = false, playback = all).controls.run { listOf(shuffle, repeat) })
+        assertEquals(RepeatMode.ALL, all.nextRepeat)
+        assertEquals("Sin repetir canción, vuelve a desactivado", RepeatMode.OFF, all.copy(repeat = RepeatMode.ALL).nextRepeat)
+        assertEquals(RepeatMode.ONE, all.copy(repeat = RepeatMode.ALL, canRepeatOne = true).nextRepeat)
+    }
+
+    @Test fun `solo las canciones admiten cola y playlists`() {
+        assertEquals("x", playing.track.copy(uri = "spotify:track:x").item?.id)
+        assertEquals(null, playing.track.copy(uri = "spotify:episode:x").item)
     }
 }

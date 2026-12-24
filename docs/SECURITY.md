@@ -16,7 +16,7 @@
 - **Clave de TheAudioDB:** la aporta el usuario y se cifra con AES-256-GCM y Android Keystore. No se guarda en la caché ni en el código.
 - **Cuenta de Spotify:** se entra en la página o aplicación de Spotify; la contraseña no pasa por Tonmeister. Se usa PKCE, sin secreto de cliente.
 - **Credenciales de Spotify:** cifradas con AES-256-GCM y Android Keystore. «Desconectar Spotify» las borra. El permiso se retira del todo en la página de la cuenta de Spotify.
-- **Permisos de la cuenta de Spotify:** controlar la reproducción y leer la biblioteca y las playlists. No se pide permiso para modificarlas.
+- **Permisos de la cuenta de Spotify:** controlar la reproducción, leer la biblioteca, las playlists y la cola, y añadir canciones a playlists. Solo se escribe en la cuenta cuando el usuario marca un favorito o elige una playlist.
 - **Datos de Spotify:** ni resultados ni imágenes se guardan en disco.
 - **Imágenes recibidas:** se validan y recodifican antes de guardarlas.
 - **Actualizaciones:** solo se aceptan enlaces al propio repositorio, y Android rechaza un APK firmado con otra clave.

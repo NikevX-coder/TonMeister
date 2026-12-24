@@ -69,6 +69,7 @@ import com.tonmeister.domain.model.GroupKind
 import com.tonmeister.domain.model.Track
 import com.tonmeister.domain.playback.PlaybackError
 import com.tonmeister.domain.player.MusicSource
+import com.tonmeister.domain.spotify.SpotifyItem
 import com.tonmeister.ui.audiolab.AudioLabScreen
 import com.tonmeister.ui.common.SheetAction
 import com.tonmeister.ui.common.TrackSheet
@@ -89,6 +90,8 @@ import com.tonmeister.ui.player.PlayerViewModel
 import com.tonmeister.ui.player.QueueScreen
 import com.tonmeister.ui.settings.FoldersScreen
 import com.tonmeister.ui.settings.SettingsScreen
+import com.tonmeister.ui.spotify.SpotifyDetailScreen
+import com.tonmeister.ui.spotify.SpotifyQueueScreen
 import com.tonmeister.ui.spotify.SpotifySearchScreen
 import com.tonmeister.ui.theme.TmColors
 import com.tonmeister.ui.theme.TonmeisterTheme
@@ -99,6 +102,8 @@ private const val FOLDERS = "folders"
 private const val QUEUE = "queue"
 private const val LYRICS = "lyrics"
 private const val SPOTIFY_SEARCH = "spotify_search"
+private const val SPOTIFY_QUEUE = "spotify_queue"
+private const val SPOTIFY_ITEM = "spotify_item"
 
 @Composable
 fun TonmeisterRoot() = TonmeisterTheme {
@@ -181,12 +186,19 @@ fun TonmeisterRoot() = TonmeisterTheme {
                 composable(PLAYER) {
                     NowPlayingScreen(
                         app, player, { nav.popBackStack() }, { nav.navigate(QUEUE) }, { goTop(TopDestination.AUDIO_LAB) }, { menu = it },
-                        { nav.navigate(SPOTIFY_SEARCH) { launchSingleTop = true } },
+                        { nav.navigate(SPOTIFY_QUEUE) { launchSingleTop = true } },
+                        { nav.navigate("$SPOTIFY_ITEM/${it.kind}/${it.id}/${Uri.encode(it.title)}") },
                     ) {
                         IconButton({ nav.navigate(LYRICS) }) { Icon(Icons.Outlined.Lyrics, stringResource(R.string.lyrics), tint = TmColors.Silver) }
                     }
                 }
                 composable(SPOTIFY_SEARCH) { SpotifySearchScreen({ nav.popBackStack() }) }
+                composable(SPOTIFY_QUEUE) { SpotifyQueueScreen({ nav.popBackStack() }) }
+                composable("$SPOTIFY_ITEM/{kind}/{id}/{title}") { e ->
+                    val kind = SpotifyItem.Kind.valueOf(e.arguments!!.getString("kind")!!)
+                    val id = e.arguments!!.getString("id")!!
+                    SpotifyDetailScreen(SpotifyItem(kind, id, "spotify:${kind.name.lowercase()}:$id", e.arguments!!.getString("title")!!, null, null), { nav.popBackStack() })
+                }
                 composable(LYRICS) { LyricsScreen({ nav.popBackStack() }) }
                 composable("edit/{id}") { EditScreen({ nav.popBackStack() }) }
                 composable(QUEUE) { QueueScreen(app) { nav.popBackStack() } }

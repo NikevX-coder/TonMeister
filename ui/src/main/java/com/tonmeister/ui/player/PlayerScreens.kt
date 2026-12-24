@@ -82,6 +82,7 @@ import com.tonmeister.domain.playback.RepeatMode
 import com.tonmeister.domain.player.MusicSource
 import com.tonmeister.domain.player.PlayerPrefs
 import com.tonmeister.domain.player.PlayerView
+import com.tonmeister.domain.spotify.SpotifyItem
 import com.tonmeister.ui.AppViewModel
 import com.tonmeister.ui.R
 import com.tonmeister.ui.common.Artwork
@@ -91,6 +92,7 @@ import com.tonmeister.ui.common.TmSlider
 import com.tonmeister.ui.common.describe
 import com.tonmeister.ui.common.formatDuration
 import com.tonmeister.ui.spotify.SpotifyPane
+import com.tonmeister.ui.spotify.SpotifyTrackSheet
 import com.tonmeister.ui.theme.TechnicalText
 import com.tonmeister.ui.theme.TmColors
 
@@ -166,11 +168,14 @@ fun NowPlayingScreen(
     onQueue: () -> Unit,
     onAudioLab: () -> Unit,
     onTrackMenu: (Track) -> Unit,
-    onSpotifySearch: () -> Unit,
+    onSpotifyQueue: () -> Unit,
+    onSpotifyOpen: (SpotifyItem) -> Unit,
     extraActions: @Composable () -> Unit = {},
 ) {
     val track by app.currentTrack.collectAsStateWithLifecycle()
     val saved by vm.prefs.collectAsStateWithLifecycle()
+    val remote by vm.spotify.state.collectAsStateWithLifecycle()
+    var remoteMenu by remember { mutableStateOf(false) }
     Column(Modifier.fillMaxSize().testTag("now_playing")) {
         val prefs = saved
         // Con poca altura, el selector sube a la cabecera para que los mandos sigan a la vista.
@@ -182,16 +187,24 @@ fun NowPlayingScreen(
             if (wide) sources(Modifier.width(300.dp))
             if (prefs?.source == MusicSource.LOCAL) IconButton(onQueue) { Icon(Icons.AutoMirrored.Outlined.QueueMusic, stringResource(R.string.queue)) }
             track?.takeIf { prefs?.source == MusicSource.LOCAL }?.let { t -> IconButton({ onTrackMenu(t) }) { Icon(Icons.Outlined.MoreVert, stringResource(R.string.more_options)) } }
+            if (prefs?.source == MusicSource.SPOTIFY && remote.playback != null) {
+                if (remote.controls.choose) IconButton(onSpotifyQueue) { Icon(Icons.AutoMirrored.Outlined.QueueMusic, stringResource(R.string.queue)) }
+                IconButton({ remoteMenu = true }) { Icon(Icons.Outlined.MoreVert, stringResource(R.string.more_options)) }
+            }
         }
         if (prefs == null) return@Column
         if (!wide) sources(Modifier.padding(horizontal = 24.dp))
         AnimatedContent(prefs.source, transitionSpec = { fadeIn() togetherWith fadeOut() }, label = "source") { source ->
             when (source) {
                 MusicSource.LOCAL -> Local(app, vm, prefs, track, onAudioLab, extraActions)
-                MusicSource.SPOTIFY -> SpotifyPane(vm.spotify, onSpotifySearch)
+                MusicSource.SPOTIFY -> SpotifyPane(vm.spotify)
             }
         }
     }
+    val sounding = remote.playback?.track
+    if (remoteMenu && sounding != null) SpotifyTrackSheet(
+        sounding.item, sounding.uri, sounding.title, sounding.artist, { remoteMenu = false }, listOfNotNull(sounding.albumItem, sounding.artistItem), onSpotifyOpen,
+    )
 }
 
 @Composable
@@ -206,27 +219,67 @@ private fun Local(
             prefs.view, { vm.setView(it) }, Modifier.padding(vertical = 8.dp),
         )
     }
-    BoxWithConstraints(Modifier.fillMaxSize()) {
-        if (maxWidth > maxHeight) {
-            Row(Modifier.fillMaxSize().padding(horizontal = 24.dp), Arrangement.spacedBy(28.dp), Alignment.CenterVertically) {
-                Visual(vm, prefs, state, Modifier.fillMaxHeight(0.94f).aspectRatio(1f))
-                Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
-                    Details(app, state, track, onAudioLab, views, extraActions)
-                }
-            }
-        } else {
-            val side: Dp = minOf(maxWidth - 48.dp, maxHeight * 0.5f)
-            Column(
-                Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 24.dp, vertical = 8.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
-            ) {
-                // La letra y el espectro aprovechan todo el ancho; la portada sigue siendo cuadrada.
-                Visual(vm, prefs, state, if (prefs.view == PlayerView.COVER) Modifier.size(side) else Modifier.fillMaxWidth().height(side))
-                Column(Modifier.widthIn(max = 560.dp).padding(top = 16.dp)) {
-                    Details(app, state, track, onAudioLab, views, extraActions)
-                }
-            }
+    // La letra y el espectro aprovechan todo el ancho; la portada sigue siendo cuadrada.
+    PlayerLayout(square = prefs.view == PlayerView.COVER, { Visual(vm, prefs, state, it) }) { Details(app, state, track, onAudioLab, views, extraActions) }
+}
+
+/** Reparto común a las dos fuentes: imagen arriba y mandos debajo, o al lado en horizontal. */
+@Composable
+internal fun PlayerLayout(square: Boolean, visual: @Composable (Modifier) -> Unit, details: @Composable () -> Unit) = BoxWithConstraints(Modifier.fillMaxSize()) {
+    if (maxWidth > maxHeight) {
+        Row(Modifier.fillMaxSize().padding(horizontal = 24.dp), Arrangement.spacedBy(28.dp), Alignment.CenterVertically) {
+            visual(Modifier.fillMaxHeight(0.94f).aspectRatio(1f))
+            Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) { details() }
         }
+    } else {
+        val side: Dp = minOf(maxWidth - 48.dp, maxHeight * 0.5f)
+        Column(
+            Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 24.dp, vertical = 8.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            visual(if (square) Modifier.size(side) else Modifier.fillMaxWidth().height(side))
+            Column(Modifier.widthIn(max = 560.dp).padding(top = 16.dp)) { details() }
+        }
+    }
+}
+
+/** Título, artista y álbum, con el botón de favorito si se conoce su estado. */
+@Composable
+internal fun PlayerHeading(title: String, subtitle: String, technical: String?, favorite: Boolean?, onFavorite: () -> Unit) = Row(verticalAlignment = Alignment.CenterVertically) {
+    Column(Modifier.weight(1f)) {
+        Text(title, style = MaterialTheme.typography.headlineMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
+        Text(subtitle, Modifier.padding(top = 2.dp), style = MaterialTheme.typography.bodyLarge, color = TmColors.GrayText, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        if (!technical.isNullOrEmpty()) Text(technical, Modifier.padding(top = 4.dp), style = TechnicalText, color = TmColors.Gold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+    }
+    if (favorite != null) IconButton(onFavorite) {
+        Icon(
+            if (favorite) Icons.Filled.Favorite else Icons.Outlined.FavoriteBorder,
+            stringResource(if (favorite) R.string.favorite_remove else R.string.favorite_add),
+            tint = if (favorite) TmColors.Cyan else TmColors.Silver,
+        )
+    }
+}
+
+/** Aleatorio, anterior, reproducir, siguiente y repetir. */
+@Composable
+internal fun Transport(
+    playing: Boolean, busy: Boolean, shuffle: Boolean, repeat: RepeatMode,
+    onToggle: () -> Unit, onPrevious: () -> Unit, onNext: () -> Unit, onShuffle: () -> Unit, onRepeat: () -> Unit,
+    canPrevious: Boolean = true, canNext: Boolean = true, canShuffle: Boolean = true, canRepeat: Boolean = true,
+) = Row(Modifier.fillMaxWidth().padding(vertical = 8.dp), Arrangement.SpaceBetween, Alignment.CenterVertically) {
+    @Composable fun tint(on: Boolean, enabled: Boolean) = if (!enabled) TmColors.Gray.copy(alpha = 0.5f) else if (on) TmColors.Cyan else TmColors.GrayText
+    IconButton(onShuffle, enabled = canShuffle) {
+        Icon(Icons.Outlined.Shuffle, stringResource(if (shuffle) R.string.shuffle_on else R.string.shuffle), tint = tint(shuffle, canShuffle))
+    }
+    IconButton(onPrevious, Modifier.size(56.dp), enabled = canPrevious) { Icon(Icons.Filled.SkipPrevious, stringResource(R.string.previous), Modifier.size(36.dp)) }
+    PlayButton(playing, busy, onToggle)
+    IconButton(onNext, Modifier.size(56.dp), enabled = canNext) { Icon(Icons.Filled.SkipNext, stringResource(R.string.next), Modifier.size(36.dp)) }
+    IconButton(onRepeat, enabled = canRepeat) {
+        Icon(
+            if (repeat == RepeatMode.ONE) Icons.Outlined.RepeatOne else Icons.Outlined.Repeat,
+            stringResource(when (repeat) { RepeatMode.OFF -> R.string.repeat_off; RepeatMode.ALL -> R.string.repeat_all; RepeatMode.ONE -> R.string.repeat_one }),
+            tint = tint(repeat != RepeatMode.OFF, canRepeat),
+        )
     }
 }
 
@@ -236,42 +289,15 @@ private fun Details(
     views: @Composable () -> Unit, extraActions: @Composable () -> Unit,
 ) {
     val current = state.current ?: return
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        Column(Modifier.weight(1f)) {
-            Text(current.title, style = MaterialTheme.typography.headlineMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
-            Text(
-                listOfNotNull(current.artist ?: stringResource(R.string.unknown_artist), track?.album).joinToString(" · "), Modifier.padding(top = 2.dp),
-                style = MaterialTheme.typography.bodyLarge, color = TmColors.GrayText, maxLines = 1, overflow = TextOverflow.Ellipsis,
-            )
-            track?.format?.describe()?.takeIf { it.isNotEmpty() }?.let { Text(it, Modifier.padding(top = 4.dp), style = TechnicalText, color = TmColors.Gold, maxLines = 1, overflow = TextOverflow.Ellipsis) }
-        }
-        track?.let { t ->
-            IconButton({ app.toggleFavorite(t) }) {
-                Icon(
-                    if (t.favorite) Icons.Filled.Favorite else Icons.Outlined.FavoriteBorder,
-                    stringResource(if (t.favorite) R.string.favorite_remove else R.string.favorite_add),
-                    tint = if (t.favorite) TmColors.Cyan else TmColors.Silver,
-                )
-            }
-        }
-    }
+    PlayerHeading(
+        current.title, listOfNotNull(current.artist ?: stringResource(R.string.unknown_artist), track?.album).joinToString(" · "), track?.format?.describe(), track?.favorite,
+    ) { track?.let(app::toggleFavorite) }
     val position by app.player.positionMs.collectAsStateWithLifecycle(0L)
     SeekBar(state.index, position, state.durationMs, onSeek = app.player::seekTo)
-    Row(Modifier.fillMaxWidth().padding(vertical = 8.dp), Arrangement.SpaceBetween, Alignment.CenterVertically) {
-        IconButton({ app.player.setShuffle(!state.shuffle) }) {
-            Icon(Icons.Outlined.Shuffle, stringResource(if (state.shuffle) R.string.shuffle_on else R.string.shuffle), tint = if (state.shuffle) TmColors.Cyan else TmColors.GrayText)
-        }
-        IconButton(app.player::previous, Modifier.size(56.dp)) { Icon(Icons.Filled.SkipPrevious, stringResource(R.string.previous), Modifier.size(36.dp)) }
-        PlayButton(state.isPlaying, state.isBuffering, app.player::togglePlay)
-        IconButton(app.player::next, Modifier.size(56.dp), enabled = state.hasNext) { Icon(Icons.Filled.SkipNext, stringResource(R.string.next), Modifier.size(36.dp)) }
-        IconButton({ app.player.setRepeat(RepeatMode.entries[(state.repeat.ordinal + 1) % RepeatMode.entries.size]) }) {
-            Icon(
-                if (state.repeat == RepeatMode.ONE) Icons.Outlined.RepeatOne else Icons.Outlined.Repeat,
-                stringResource(when (state.repeat) { RepeatMode.OFF -> R.string.repeat_off; RepeatMode.ALL -> R.string.repeat_all; RepeatMode.ONE -> R.string.repeat_one }),
-                tint = if (state.repeat == RepeatMode.OFF) TmColors.GrayText else TmColors.Cyan,
-            )
-        }
-    }
+    Transport(
+        state.isPlaying, state.isBuffering, state.shuffle, state.repeat, app.player::togglePlay, app.player::previous, app.player::next,
+        { app.player.setShuffle(!state.shuffle) }, { app.player.setRepeat(RepeatMode.entries[(state.repeat.ordinal + 1) % RepeatMode.entries.size]) }, canNext = state.hasNext,
+    )
     views()
     Row(Modifier.fillMaxWidth(), Arrangement.SpaceEvenly) {
         extraActions()

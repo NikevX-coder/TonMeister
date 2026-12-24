@@ -24,6 +24,14 @@ interface PlayerPreferences {
 
 /** Espectro de la reproducción local. Solo analiza mientras alguien recoge [frames]. */
 interface SpectrumMonitor {
-    /** Alturas de 0 a 1, de graves a agudos. */
-    fun frames(sensitivity: () -> Float): Flow<FloatArray>
+    fun frames(sensitivity: () -> Float): Flow<SpectrumFrame>
 }
+
+/** [levels], de 0 a 1 y de graves a agudos. [excesses] es null mientras no se haya oído música suficiente. */
+class SpectrumFrame(val levels: FloatArray, val excesses: List<BandExcess>? = null)
+
+/**
+ * Exceso sostenido en las barras [bars], con su centro en [frequency]. Para corregirlo: bajar [cutDb] en la banda
+ * [graphicBand] del ecualizador gráfico o, con más precisión, en un filtro paramétrico de ancho [q].
+ */
+data class BandExcess(val bars: IntRange, val frequency: Double, val excessDb: Double, val cutDb: Double, val q: Double, val graphicBand: Int)

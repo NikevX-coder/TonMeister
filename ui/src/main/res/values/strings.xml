@@ -284,6 +284,22 @@
     <string name="view_spectrum">Espectro</string>
     <string name="spectrum_desc">Espectro de frecuencias de lo que suena</string>
     <string name="spectrum_sensitivity">Sensibilidad del espectro</string>
+    <string name="guide_title">Guía de ecualización</string>
+    <string name="guide_listening">Escuchando unos segundos para detectar excesos…</string>
+    <string name="guide_clear">Sin excesos claros en lo que suena</string>
+    <string name="guide_cut">%1$s en %2$s</string>
+    <string name="guide_boomy">Graves retumbantes</string>
+    <string name="guide_heavy">Graves pesados</string>
+    <string name="guide_muddy">Sonido turbio</string>
+    <string name="guide_boxy">Sonido de caja</string>
+    <string name="guide_nasal">Sonido nasal</string>
+    <string name="guide_harsh">Sonido áspero</string>
+    <string name="guide_sibilant">Eses marcadas</string>
+    <string name="guide_hissy">Siseo</string>
+    <string name="guide_excess">%1$s sobresale %2$s.</string>
+    <string name="guide_graphic">Ecualizador gráfico: %1$s en %2$s.</string>
+    <string name="guide_parametric">Advanced: pico en %1$s, %2$s, Q %3$s.</string>
+    <string name="guide_explained">Compara el promedio de los últimos segundos, ya ecualizados, con el balance habitual de una grabación. Es una orientación: no mide tus audífonos ni sabe si el exceso es intencionado. Aplica un cambio, espera unos 15 segundos y decide de oído.</string>
 
     <!-- Spotify -->
     <string name="spotify_not_configured">Spotify no está configurado</string>
@@ -295,11 +311,14 @@
     <string name="spotify_disconnect_hint">Borra de este dispositivo las credenciales de la cuenta</string>
     <string name="spotify_connecting">Conectando con Spotify…</string>
     <string name="spotify_idle">No hay nada sonando en Spotify</string>
-    <string name="spotify_idle_hint">Busca una canción o empieza a reproducir en Spotify.</string>
+    <string name="spotify_idle_hint">Elige una canción en Inicio o Biblioteca.</string>
     <string name="spotify_free">Tu cuenta no admite reproducción a demanda: elegir canciones, saltar y desplazarse se hace en Spotify.</string>
     <string name="spotify_search">Buscar en Spotify</string>
     <string name="spotify_open">Abrir en Spotify</string>
     <string name="spotify_get">Obtener Spotify</string>
+    <string name="spotify_add_to_playlist">Añadir a una playlist</string>
+    <string name="spotify_add_failed">No se pudo añadir. La playlist tiene que ser tuya o colaborativa. Si lo es, vuelve a dar permiso una vez.</string>
+    <string name="spotify_queue_hint">Lo siguiente en Spotify. Para ordenar o quitar canciones hay que usar su aplicación.</string>
     <string name="spotify_retry">Reintentar</string>
     <string name="spotify_scope">Las letras, el espectro y el procesado de audio son solo para la biblioteca local.</string>
     <string name="spotify_attribution">Resultados de Spotify</string>
@@ -316,7 +335,7 @@
     <string name="spotify_playlists">Playlists</string>
     <string name="spotify_liked">Canciones que te gustan</string>
     <string name="spotify_permission">Falta permiso para ver tu biblioteca</string>
-    <string name="spotify_permission_hint">Vuelve a conectar Spotify una vez para que Tonmeister pueda leer tus playlists, canciones y álbumes. No podrá modificarlos.</string>
+    <string name="spotify_permission_hint">Vuelve a conectar Spotify una vez para ver tu biblioteca y la cola, y añadir canciones a tus playlists. Tonmeister solo cambia algo cuando tú lo pides.</string>
     <string name="spotify_permission_action">Dar permiso</string>
     <string name="spotify_playlist_closed">Spotify no comparte el contenido de esta playlist</string>
     <string name="spotify_playlist_closed_hint">Solo entrega las canciones de las tuyas o colaborativas. Puedes reproducirla o abrirla en Spotify con los botones de arriba.</string>
