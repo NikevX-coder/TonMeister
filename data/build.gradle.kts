@@ -22,6 +22,10 @@ room { schemaDirectory("$projectDir/schemas") }
 
 dependencies {
     api(project(":domain"))
+    implementation(project(":integrations"))
+    implementation(libs.media3.inspector)
+    implementation(libs.media3.extractor)
+    implementation(libs.coroutines.guava)
     implementation(libs.androidx.core)
     implementation(libs.androidx.room.runtime)
     ksp(libs.androidx.room.compiler)

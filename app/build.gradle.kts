@@ -66,6 +66,7 @@ dependencies {
     implementation(project(":ui"))
     implementation(project(":domain"))
     implementation(project(":data"))
+    implementation(project(":integrations"))
     implementation(project(":playback"))
     implementation(libs.androidx.work)
     implementation(libs.androidx.hilt.work)

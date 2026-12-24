@@ -11,6 +11,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.PlaylistAdd
+import androidx.compose.material.icons.outlined.AddAPhoto
 import androidx.compose.material.icons.outlined.ArrowDownward
 import androidx.compose.material.icons.outlined.ArrowUpward
 import androidx.compose.material.icons.outlined.Delete
@@ -33,6 +34,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.tonmeister.domain.metadata.Remote
 import com.tonmeister.domain.model.Track
 import com.tonmeister.ui.AppViewModel
 import com.tonmeister.ui.DetailKind
@@ -48,6 +50,7 @@ import com.tonmeister.ui.common.SheetAction
 import com.tonmeister.ui.common.TrackRow
 import com.tonmeister.ui.common.TrackSheet
 import com.tonmeister.ui.common.formatDuration
+import com.tonmeister.ui.metadata.remoteMessage
 import com.tonmeister.ui.theme.TmColors
 
 private enum class DetailDialog { RENAME, DELETE, ADD }
@@ -62,6 +65,8 @@ fun DetailScreen(
 ) {
     val content by vm.content.collectAsStateWithLifecycle()
     val player by app.player.state.collectAsStateWithLifecycle()
+    val canFetchPhoto by vm.canFetchPhoto.collectAsStateWithLifecycle()
+    val photo by vm.photoResult.collectAsStateWithLifecycle()
     var dialog by remember { mutableStateOf<DetailDialog?>(null) }
     var entryMenu by remember { mutableStateOf<Int?>(null) }
     val c = content
@@ -76,6 +81,7 @@ fun DetailScreen(
                     IconButton({ dialog = DetailDialog.RENAME }) { Icon(Icons.Outlined.Edit, stringResource(R.string.playlist_rename)) }
                     IconButton({ dialog = DetailDialog.DELETE }) { Icon(Icons.Outlined.Delete, stringResource(R.string.playlist_delete)) }
                 } else {
+                    if (canFetchPhoto) IconButton({ vm.fetchPhoto() }) { Icon(Icons.Outlined.AddAPhoto, stringResource(R.string.artist_photo)) }
                     IconButton({ dialog = DetailDialog.ADD }) { Icon(Icons.AutoMirrored.Outlined.PlaylistAdd, stringResource(R.string.add_to_playlist)) }
                 }
             }
@@ -94,6 +100,7 @@ fun DetailScreen(
                 }
             }
         }
+        (photo as? Remote.Failure)?.let { f -> item { Text(remoteMessage(f.reason), Modifier.padding(horizontal = 16.dp), color = TmColors.GrayText) } }
         if (c.tracks.isEmpty()) item { EmptyState(stringResource(R.string.empty_list)) } else item { PlayButtons(app, c.tracks) }
         itemsIndexed(c.tracks, { i, t -> c.entryIds?.get(i) ?: t.id }) { i, t ->
             TrackRow(t, player.current?.trackId == t.id, { app.player.play(c.tracks, i, shuffle = false) }, {

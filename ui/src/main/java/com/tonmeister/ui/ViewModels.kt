@@ -7,6 +7,9 @@ import com.tonmeister.domain.library.LibraryRepository
 import com.tonmeister.domain.library.LibraryScanner
 import com.tonmeister.domain.library.PlaylistRepository
 import com.tonmeister.domain.library.TextNormalizer
+import com.tonmeister.domain.metadata.MetadataRepository
+import com.tonmeister.domain.metadata.OnlineSettingsRepository
+import com.tonmeister.domain.metadata.Remote
 import com.tonmeister.domain.model.Album
 import com.tonmeister.domain.model.Artist
 import com.tonmeister.domain.model.Track
@@ -17,6 +20,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.debounce
@@ -120,6 +124,8 @@ class DetailViewModel @Inject constructor(
     saved: SavedStateHandle,
     library: LibraryRepository,
     private val playlists: PlaylistRepository,
+    private val metadata: MetadataRepository,
+    online: OnlineSettingsRepository,
 ) : ViewModel() {
     val kind = DetailKind.valueOf(checkNotNull(saved["kind"]))
     private val arg: String = checkNotNull(saved["arg"])
@@ -138,6 +144,11 @@ class DetailViewModel @Inject constructor(
             DetailContent(p?.name.orEmpty(), null, e.firstNotNullOfOrNull { it.track.artworkPath }, e.map { it.track }, e.map { it.entryId })
         }
     }.loading(this)
+
+    val canFetchPhoto = online.settings.map { kind == DetailKind.ARTIST && it.audioDb && it.hasAudioDbKey }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), false)
+    val photoResult = MutableStateFlow<Remote<Unit>?>(null)
+    fun fetchPhoto() = viewModelScope.launch { content.value?.let { photoResult.value = metadata.fetchArtistImage(id, it.title) } }
 
     fun rename(name: String) = viewModelScope.launch { playlists.rename(id, name) }
     fun delete() = viewModelScope.launch { playlists.delete(id) }

@@ -168,7 +168,10 @@ class PlaybackService : MediaSessionService() {
         override fun onRepeatModeChanged(repeatMode: Int) = saveModes()
 
         override fun onPlaybackStateChanged(playbackState: Int) {
-            if (playbackState == Player.STATE_ENDED) recordListen(null)
+            if (playbackState != Player.STATE_ENDED) return
+            recordListen(null)
+            // Al volver, la cola terminada empieza por el principio y no en el último segundo.
+            writes.launch { queueStore.savePosition(0, 0) }
         }
 
         override fun onPlayerError(error: PlaybackException) {
@@ -189,7 +192,7 @@ class PlaybackService : MediaSessionService() {
     }
 
     private fun savePosition() {
-        if (player.mediaItemCount == 0) return
+        if (player.mediaItemCount == 0 || player.playbackState == Player.STATE_ENDED) return
         val index = player.currentMediaItemIndex
         val position = player.currentPosition
         writes.launch { queueStore.savePosition(index, position) }

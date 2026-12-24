@@ -27,5 +27,21 @@ object Migrations {
         }
     }
 
-    val all = arrayOf(V1_V2)
+    /** Letras y caché de proveedores. */
+    val V2_V3 = object : Migration(2, 3) {
+        override fun migrate(db: SupportSQLiteDatabase) {
+            db.execSQL(
+                "CREATE TABLE IF NOT EXISTS `lyrics` (`trackId` INTEGER NOT NULL, `plain` TEXT, `lrc` TEXT, `instrumental` INTEGER NOT NULL, " +
+                    "`source` TEXT NOT NULL, `externalId` TEXT, `offsetMs` INTEGER NOT NULL, `verified` INTEGER NOT NULL, " +
+                    "`updatedAt` INTEGER NOT NULL, PRIMARY KEY(`trackId`), " +
+                    "FOREIGN KEY(`trackId`) REFERENCES `tracks`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE )",
+            )
+            db.execSQL(
+                "CREATE TABLE IF NOT EXISTS `provider_cache` (`provider` TEXT NOT NULL, `cacheKey` TEXT NOT NULL, `body` TEXT, " +
+                    "`expiresAt` INTEGER NOT NULL, PRIMARY KEY(`provider`, `cacheKey`))",
+            )
+        }
+    }
+
+    val all = arrayOf(V1_V2, V2_V3)
 }

@@ -179,4 +179,65 @@
     <string name="set_clear_history">Borrar historial de escucha</string>
     <string name="set_clear_history_confirm">Se borrarán las listas de escuchado hace poco y más escuchado. No se puede deshacer.</string>
     <string name="set_about">Acerca de</string>
+
+    <string name="lyrics">Letra</string>
+    <string name="lyrics_search">Buscar letra en Internet</string>
+    <string name="lyrics_edit">Escribir letra</string>
+    <string name="lyrics_edit_hint">Texto o formato LRC</string>
+    <string name="lyrics_delete">Eliminar letra guardada</string>
+    <string name="lyrics_none">Sin letra</string>
+    <string name="lyrics_none_hint">El archivo no la incluye y no se encontró ninguna que coincida.</string>
+    <string name="lyrics_instrumental">Pista instrumental</string>
+    <string name="lyrics_from">Origen: %s</string>
+    <string name="lyrics_embedded">incluida en el archivo</string>
+    <string name="lyrics_lrclib">LRCLIB (lrclib.net)</string>
+    <string name="lyrics_user">escrita por ti</string>
+    <string name="lyrics_unverified">Elegida manualmente: la coincidencia con esta grabación es dudosa.</string>
+    <string name="lyrics_choose">Elige la letra que corresponde a esta grabación. El porcentaje indica la coincidencia.</string>
+    <string name="lyrics_kind_synced">Sincronizada</string>
+    <string name="lyrics_kind_plain">Texto</string>
+    <string name="lyrics_kind_instrumental">Instrumental</string>
+    <string name="lyrics_offset">Ajuste %s</string>
+    <string name="lyrics_earlier">Adelantar la letra 0,25 s</string>
+    <string name="lyrics_later">Retrasar la letra 0,25 s</string>
+
+    <string name="edit_title">Información de la canción</string>
+    <string name="edit_action">Editar información</string>
+    <string name="edit_note">Los cambios se guardan solo en Tonmeister. El archivo original no se modifica.</string>
+    <string name="edit_revert">Volver a las etiquetas originales</string>
+    <string name="edit_cover">Elegir portada</string>
+    <string name="edit_cover_error">Ese archivo no es una imagen válida</string>
+    <string name="edit_original">Original: %s</string>
+    <string name="edit_no_tag">sin etiqueta</string>
+    <string name="edit_online">MusicBrainz</string>
+    <string name="edit_search">Buscar coincidencias</string>
+    <string name="edit_choose">Elige la grabación correcta. No se cambia nada hasta que elijas.</string>
+    <string name="edit_not_found">No hay coincidencias suficientemente parecidas</string>
+    <string name="field_title">Título</string>
+    <string name="field_artist">Artista</string>
+    <string name="field_album">Álbum</string>
+    <string name="field_album_artist">Artista del álbum</string>
+    <string name="field_genre">Género</string>
+    <string name="field_year">Año</string>
+
+    <string name="net_disabled">Este servicio está desactivado. Actívalo en Ajustes.</string>
+    <string name="net_offline">Sin conexión a Internet</string>
+    <string name="net_timeout">El servicio tardó demasiado en responder</string>
+    <string name="net_limited">El servicio pide esperar antes de otra consulta</string>
+    <string name="net_invalid">El servicio respondió con datos no válidos</string>
+    <string name="net_unavailable">El servicio no está disponible</string>
+    <string name="net_unauthorized">Falta la clave de API o no es válida</string>
+
+    <string name="set_online">Servicios en línea</string>
+    <string name="set_online_note">Desactivados de fábrica. Al activarlos se envían el título y el artista de la canción que consultes; nunca el archivo.</string>
+    <string name="set_musicbrainz_desc">Datos de grabaciones y álbumes</string>
+    <string name="set_caa_desc">Portadas, cuando el archivo no trae una</string>
+    <string name="set_lrclib_desc">Letras, al abrir la pantalla de letra</string>
+    <string name="set_audiodb_desc">Fotos de artistas. Requiere tu propia clave de API.</string>
+    <string name="set_audiodb_key">Clave de TheAudioDB</string>
+    <string name="set_audiodb_key_saved">Guardada y cifrada en este dispositivo</string>
+    <string name="set_audiodb_key_missing">Sin clave</string>
+    <string name="set_audiodb_key_remove">Eliminar clave</string>
+    <string name="set_clear_cache">Vaciar caché de consultas</string>
+    <string name="artist_photo">Buscar foto del artista en TheAudioDB</string>
 </resources>

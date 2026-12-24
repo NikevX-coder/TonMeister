@@ -12,7 +12,11 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.padding
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Edit
+import androidx.compose.material.icons.outlined.Lyrics
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Scaffold
@@ -41,22 +45,27 @@ import androidx.navigation.compose.rememberNavController
 import com.tonmeister.domain.model.Track
 import com.tonmeister.domain.playback.PlaybackError
 import com.tonmeister.ui.audiolab.AudioLabScreen
+import com.tonmeister.ui.common.SheetAction
 import com.tonmeister.ui.common.TrackSheet
 import com.tonmeister.ui.library.DetailScreen
 import com.tonmeister.ui.library.HomeScreen
 import com.tonmeister.ui.library.LibraryScreen
 import com.tonmeister.ui.library.MusicAccess
 import com.tonmeister.ui.library.SearchScreen
+import com.tonmeister.ui.lyrics.LyricsScreen
+import com.tonmeister.ui.metadata.EditScreen
 import com.tonmeister.ui.nav.TopDestination
 import com.tonmeister.ui.player.MiniPlayer
 import com.tonmeister.ui.player.NowPlayingScreen
 import com.tonmeister.ui.player.QueueScreen
 import com.tonmeister.ui.settings.SettingsScreen
+import com.tonmeister.ui.theme.TmColors
 import com.tonmeister.ui.theme.TonmeisterTheme
 import kotlinx.coroutines.launch
 
 private const val PLAYER = "player"
 private const val QUEUE = "queue"
+private const val LYRICS = "lyrics"
 
 @Composable
 fun TonmeisterRoot() = TonmeisterTheme {
@@ -100,13 +109,19 @@ fun TonmeisterRoot() = TonmeisterTheme {
             composable(TopDestination.SETTINGS.route) { SettingsScreen(app, access) }
             composable("detail/{kind}/{arg}") { DetailScreen(app, { nav.popBackStack() }, ::open, { menu = it }) }
             composable(PLAYER) {
-                NowPlayingScreen(app, { nav.popBackStack() }, { nav.navigate(QUEUE) }, { goTop(TopDestination.AUDIO_LAB) }, { menu = it })
+                NowPlayingScreen(app, { nav.popBackStack() }, { nav.navigate(QUEUE) }, { goTop(TopDestination.AUDIO_LAB) }, { menu = it }) {
+                    IconButton({ nav.navigate(LYRICS) }) { Icon(Icons.Outlined.Lyrics, stringResource(R.string.lyrics), tint = TmColors.Silver) }
+                }
             }
+            composable(LYRICS) { LyricsScreen({ nav.popBackStack() }) }
+            composable("edit/{id}") { EditScreen({ nav.popBackStack() }) }
             composable(QUEUE) { QueueScreen(app) { nav.popBackStack() } }
         }
     }
     menu?.let { t ->
-        TrackSheet(app, t, { menu = null }, { open(DetailKind.ALBUM, it.toString()) }, { open(DetailKind.ARTIST, it.toString()) })
+        TrackSheet(app, t, { menu = null }, { open(DetailKind.ALBUM, it.toString()) }, { open(DetailKind.ARTIST, it.toString()) }) {
+            SheetAction(Icons.Outlined.Edit, stringResource(R.string.edit_action)) { menu = null; nav.navigate("edit/${t.id}") }
+        }
     }
 }
 
