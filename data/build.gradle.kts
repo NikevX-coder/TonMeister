@@ -16,6 +16,11 @@ android {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
     }
+    // Audios sintéticos y utilidades comunes a las pruebas en dispositivo.
+    sourceSets.getByName("androidTest") {
+        assets.directories += rootProject.file("testing/assets").path
+        kotlin.directories += rootProject.file("testing/java").path
+    }
 }
 
 room { schemaDirectory("$projectDir/schemas") }
@@ -36,7 +41,6 @@ dependencies {
     implementation(libs.coroutines.android)
     implementation(libs.hilt.android)
     ksp(libs.hilt.compiler)
-    testImplementation(libs.junit)
     androidTestImplementation(libs.androidx.junit)
     androidTestImplementation(libs.androidx.test.runner)
     androidTestImplementation(libs.androidx.room.testing)

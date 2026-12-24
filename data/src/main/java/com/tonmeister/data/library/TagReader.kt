@@ -41,6 +41,7 @@ class TagReader @Inject constructor(@ApplicationContext private val context: Con
             fun number(key: Int) = text(key)?.toIntOrNull()?.takeIf { it > 0 }
             val duration = text(MediaMetadataRetriever.METADATA_KEY_DURATION)?.toLongOrNull() ?: 0
             if (stream == null && duration <= 0) return null
+            val container = text(MediaMetadataRetriever.METADATA_KEY_MIMETYPE)
             return FileTags(
                 title = text(MediaMetadataRetriever.METADATA_KEY_TITLE),
                 artist = text(MediaMetadataRetriever.METADATA_KEY_ARTIST),
@@ -52,8 +53,9 @@ class TagReader @Inject constructor(@ApplicationContext private val context: Con
                 trackNumber = parseOrdinal(text(MediaMetadataRetriever.METADATA_KEY_CD_TRACK_NUMBER)),
                 discNumber = parseOrdinal(text(MediaMetadataRetriever.METADATA_KEY_DISC_NUMBER)),
                 durationMs = duration,
-                container = text(MediaMetadataRetriever.METADATA_KEY_MIMETYPE),
-                codec = stream?.mime,
+                container = container,
+                // El extractor de Android entrega FLAC ya decodificado y lo declara como PCM.
+                codec = if (container == "audio/flac") container else stream?.mime,
                 bitrate = number(MediaMetadataRetriever.METADATA_KEY_BITRATE),
                 sampleRate = stream?.sampleRate ?: number(MediaMetadataRetriever.METADATA_KEY_SAMPLERATE),
                 bitDepth = number(MediaMetadataRetriever.METADATA_KEY_BITS_PER_SAMPLE) ?: stream?.bitDepth,

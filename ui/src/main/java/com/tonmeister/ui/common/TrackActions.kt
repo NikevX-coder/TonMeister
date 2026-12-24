@@ -21,6 +21,7 @@ import androidx.compose.material3.ListItem
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
+import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -60,7 +61,7 @@ fun TrackSheet(
         return
     }
     fun act(block: () -> Unit): () -> Unit = { block(); onDismiss() }
-    ModalBottomSheet(onDismiss, containerColor = TmColors.BlackSoft) {
+    ModalBottomSheet(onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true), containerColor = TmColors.BlackSoft) {
         Column(Modifier.verticalScroll(rememberScrollState()).navigationBarsPadding()) {
             MediaRow(track.title, track.format.describe(), track.artworkPath, onClick = {})
             HorizontalDivider()
@@ -90,7 +91,7 @@ fun PlaylistPicker(app: AppViewModel, tracks: List<Track>, onDismiss: () -> Unit
         }
         return
     }
-    ModalBottomSheet(onDismiss, containerColor = TmColors.BlackSoft) {
+    ModalBottomSheet(onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true), containerColor = TmColors.BlackSoft) {
         Column(Modifier.verticalScroll(rememberScrollState()).navigationBarsPadding()) {
             SheetAction(Icons.Outlined.Add, stringResource(R.string.playlist_new)) { naming = true }
             playlists.orEmpty().forEach { p ->

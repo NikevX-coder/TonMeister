@@ -141,7 +141,7 @@ fun NowPlayingScreen(
                     Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) { Details(app, state, track, onQueue, onAudioLab, extraActions) }
                 }
             } else {
-                val side: Dp = minOf(maxWidth - 48.dp, maxHeight * 0.52f)
+                val side: Dp = minOf(maxWidth - 48.dp, maxHeight * 0.47f)
                 Column(
                     Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 24.dp, vertical = 8.dp),
                     horizontalAlignment = Alignment.CenterHorizontally,

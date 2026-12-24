@@ -5,12 +5,15 @@ import androidx.core.net.toUri
 import androidx.media3.common.C
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MediaMetadata
+import androidx.media3.common.ParserException
 import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
+import androidx.media3.exoplayer.upstream.Loader
 import com.tonmeister.domain.model.Track
 import com.tonmeister.domain.playback.PlaybackError
 import com.tonmeister.domain.playback.QueueItem
 import com.tonmeister.domain.playback.RepeatMode
+import java.io.EOFException
 import java.io.File
 
 internal fun Track.toMediaItem(): MediaItem = MediaItem.Builder()
@@ -62,8 +65,15 @@ internal fun PlaybackException.kind(): PlaybackError.Kind = when (errorCode) {
     PlaybackException.ERROR_CODE_DECODING_FORMAT_EXCEEDS_CAPABILITIES,
     PlaybackException.ERROR_CODE_DECODER_INIT_FAILED -> PlaybackError.Kind.UNSUPPORTED_FORMAT
     PlaybackException.ERROR_CODE_PARSING_CONTAINER_MALFORMED,
+    PlaybackException.ERROR_CODE_IO_READ_POSITION_OUT_OF_RANGE,
     PlaybackException.ERROR_CODE_DECODING_FAILED -> PlaybackError.Kind.CORRUPT_FILE
     PlaybackException.ERROR_CODE_AUDIO_TRACK_INIT_FAILED,
     PlaybackException.ERROR_CODE_AUDIO_TRACK_WRITE_FAILED -> PlaybackError.Kind.AUDIO_OUTPUT
-    else -> if (cause is SecurityException) PlaybackError.Kind.NO_PERMISSION else PlaybackError.Kind.UNKNOWN
+    else -> when {
+        cause is SecurityException -> PlaybackError.Kind.NO_PERMISSION
+        // Un extractor que se sale de los datos o falla al leerlos: el contenido no es el que anuncia la cabecera.
+        generateSequence(cause) { it.cause }.any { it is EOFException || it is ParserException || it is Loader.UnexpectedLoaderException } ->
+            PlaybackError.Kind.CORRUPT_FILE
+        else -> PlaybackError.Kind.UNKNOWN
+    }
 }

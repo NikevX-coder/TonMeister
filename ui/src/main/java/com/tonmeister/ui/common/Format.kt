@@ -48,4 +48,4 @@ fun AudioFormatInfo.describe(): String = listOfNotNull(
     sampleRate?.let(::formatRate),
     bitrate?.let { "${it / 1000} kbps" },
     when (channels) { null -> null; 1 -> "Mono"; 2 -> "Estéreo"; else -> "$channels ch" },
-).joinToString("  ·  ")
+).joinToString(" · ")

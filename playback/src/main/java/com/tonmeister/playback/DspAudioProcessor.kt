@@ -30,6 +30,9 @@ class DspAudioProcessor(initial: AudioSettings) : BaseAudioProcessor() {
     @Volatile var cpuLoad = 0.0; private set
     @Volatile private var meterReset = false
 
+    val inputBytesPerFrame: Int get() = inputAudioFormat.bytesPerFrame
+    val latencyUs: Long get() = engine?.let { it.latencyFrames * 1_000_000L / it.sampleRate } ?: 0
+
     fun requestMeterReset() { meterReset = true }
 
     /** El plan se calcula en el hilo que llama; el de audio solo recoge el resultado. */

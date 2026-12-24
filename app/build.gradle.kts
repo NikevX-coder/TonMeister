@@ -59,6 +59,12 @@ android {
         targetCompatibility = JavaVersion.VERSION_17
     }
 
+    // Audios sintéticos y utilidades comunes a las pruebas en dispositivo.
+    sourceSets.getByName("androidTest") {
+        assets.directories += rootProject.file("testing/assets").path
+        kotlin.directories += rootProject.file("testing/java").path
+    }
+
     packaging.resources.excludes += "/META-INF/{AL2.0,LGPL2.1}"
 }
 
@@ -76,4 +82,9 @@ dependencies {
     implementation(libs.hilt.android)
     ksp(libs.hilt.compiler)
     debugImplementation(libs.compose.tooling)
+    androidTestImplementation(platform(libs.compose.bom))
+    androidTestImplementation(libs.compose.test.junit4)
+    androidTestImplementation(libs.androidx.junit)
+    androidTestImplementation(libs.androidx.test.runner)
+    androidTestImplementation(libs.androidx.espresso)
 }

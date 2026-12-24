@@ -15,6 +15,11 @@ android {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
     }
+    // Audios sintéticos y utilidades comunes a las pruebas en dispositivo.
+    sourceSets.getByName("androidTest") {
+        assets.directories += rootProject.file("testing/assets").path
+        kotlin.directories += rootProject.file("testing/java").path
+    }
     // AudioProcessor, DefaultAudioSink y AnalyticsListener están marcados como UnstableApi en Media3:
     // su firma puede cambiar entre versiones. Se usan solo en este módulo y con la versión fijada.
     lint { disable += "UnsafeOptInUsageError" }
@@ -30,5 +35,6 @@ dependencies {
     implementation(libs.coroutines.guava)
     implementation(libs.hilt.android)
     ksp(libs.hilt.compiler)
-    testImplementation(libs.junit)
+    androidTestImplementation(libs.androidx.junit)
+    androidTestImplementation(libs.androidx.test.runner)
 }

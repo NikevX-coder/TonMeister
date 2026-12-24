@@ -9,16 +9,20 @@ import androidx.media3.common.MediaItem
 import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
 import androidx.media3.common.Timeline
+import androidx.media3.common.Tracks
 import androidx.media3.exoplayer.ExoPlayer
+import androidx.media3.exoplayer.source.ShuffleOrder
 import androidx.media3.session.MediaSession
 import androidx.media3.session.MediaSession.MediaItemsWithStartPosition
 import androidx.media3.session.MediaSessionService
 import com.google.common.util.concurrent.ListenableFuture
 import com.tonmeister.domain.library.LibraryRepository
 import com.tonmeister.domain.playback.ListenTracker
+import com.tonmeister.domain.playback.PlaybackError
 import com.tonmeister.domain.playback.QueueStore
 import dagger.hilt.android.AndroidEntryPoint
 import javax.inject.Inject
+import kotlin.random.Random
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -45,6 +49,7 @@ class PlaybackService : MediaSessionService() {
     private var ticker: Job? = null
     private var saveQueue: Job? = null
     private var consecutiveErrors = 0
+    private var shuffleFromCurrent = false
     private var currentDuration = 0L
     private val listens = ListenTracker(SystemClock::elapsedRealtime)
 
@@ -80,6 +85,7 @@ class PlaybackService : MediaSessionService() {
         if (player.mediaItemCount > 0) return
         player.shuffleModeEnabled = saved.shuffle
         player.repeatMode = saved.repeat.toMedia3()
+        shuffleFromCurrent = true
         player.setMediaItems(restored.mediaItems, restored.startIndex, restored.startPositionMs)
         player.prepare()
     }
@@ -114,6 +120,7 @@ class PlaybackService : MediaSessionService() {
                 startIndex == C.INDEX_UNSET || resolved.size == mediaItems.size -> startIndex
                 else -> resolved.indexOfFirst { it.mediaId == mediaItems.getOrNull(startIndex)?.mediaId }.coerceAtLeast(0)
             }
+            shuffleFromCurrent = true
             MediaItemsWithStartPosition(resolved, index, startPositionMs)
         }
 
@@ -155,6 +162,10 @@ class PlaybackService : MediaSessionService() {
 
         override fun onTimelineChanged(timeline: Timeline, reason: Int) {
             if (reason != Player.TIMELINE_CHANGE_REASON_PLAYLIST_CHANGED) return
+            if (shuffleFromCurrent && player.mediaItemCount > 0) {
+                shuffleFromCurrent = false
+                reshuffle()
+            }
             val ids = (0 until player.mediaItemCount).mapNotNull { player.getMediaItemAt(it).mediaId.toLongOrNull() }
             saveQueue?.cancel()
             saveQueue = writes.launch {
@@ -164,7 +175,10 @@ class PlaybackService : MediaSessionService() {
             savePosition()
         }
 
-        override fun onShuffleModeEnabledChanged(shuffleModeEnabled: Boolean) = saveModes()
+        override fun onShuffleModeEnabledChanged(shuffleModeEnabled: Boolean) {
+            if (shuffleModeEnabled) reshuffle()
+            saveModes()
+        }
         override fun onRepeatModeChanged(repeatMode: Int) = saveModes()
 
         override fun onPlaybackStateChanged(playbackState: Int) {
@@ -174,8 +188,17 @@ class PlaybackService : MediaSessionService() {
             writes.launch { queueStore.savePosition(0, 0) }
         }
 
-        override fun onPlayerError(error: PlaybackException) {
-            errors.report(error.kind(), player.currentMediaItem?.mediaMetadata?.title?.toString())
+        /** Sin decodificador, ExoPlayer no da error: avanzaría en silencio hasta el final de la pista. */
+        override fun onTracksChanged(tracks: Tracks) {
+            if (tracks.isEmpty || tracks.isTypeSupported(C.TRACK_TYPE_AUDIO)) return
+            player.stop()
+            skipFailed(PlaybackError.Kind.UNSUPPORTED_FORMAT)
+        }
+
+        override fun onPlayerError(error: PlaybackException) = skipFailed(error.kind())
+
+        private fun skipFailed(kind: PlaybackError.Kind) {
+            errors.report(kind, player.currentMediaItem?.mediaMetadata?.title?.toString())
             // Sin límite, una cola con todos sus archivos dañados en modo repetir giraría para siempre.
             if (++consecutiveErrors >= player.mediaItemCount.coerceAtMost(MAX_SKIPS)) return
             if (player.hasNextMediaItem() && player.repeatMode != Player.REPEAT_MODE_ONE) {
@@ -183,6 +206,14 @@ class PlaybackService : MediaSessionService() {
                 player.prepare()
             }
         }
+    }
+
+    /** La pista actual encabeza el orden aleatorio: con el orden por defecto, las que cayeran antes no sonarían. */
+    private fun reshuffle() {
+        val current = player.currentMediaItemIndex
+        if (!player.shuffleModeEnabled || current >= player.mediaItemCount) return
+        val rest = (0 until player.mediaItemCount).filter { it != current }.shuffled()
+        player.setShuffleOrder(ShuffleOrder.DefaultShuffleOrder((listOf(current) + rest).toIntArray(), Random.nextLong()))
     }
 
     private fun recordListen(next: Long?) {
