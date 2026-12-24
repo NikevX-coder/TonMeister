@@ -1,6 +1,6 @@
 # Cambios
 
-## 0.3.0 — sin publicar
+## 0.3.0 — 2026-12-24
 
 ### Añadido
 
