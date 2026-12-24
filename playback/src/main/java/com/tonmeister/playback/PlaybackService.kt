@@ -1,0 +1,219 @@
+package com.tonmeister.playback
+
+import android.app.PendingIntent
+import android.content.Intent
+import android.os.SystemClock
+import androidx.media3.common.AudioAttributes
+import androidx.media3.common.C
+import androidx.media3.common.MediaItem
+import androidx.media3.common.PlaybackException
+import androidx.media3.common.Player
+import androidx.media3.common.Timeline
+import androidx.media3.exoplayer.ExoPlayer
+import androidx.media3.session.MediaSession
+import androidx.media3.session.MediaSession.MediaItemsWithStartPosition
+import androidx.media3.session.MediaSessionService
+import com.google.common.util.concurrent.ListenableFuture
+import com.tonmeister.domain.library.LibraryRepository
+import com.tonmeister.domain.playback.ListenTracker
+import com.tonmeister.domain.playback.QueueStore
+import dagger.hilt.android.AndroidEntryPoint
+import javax.inject.Inject
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.guava.future
+import kotlinx.coroutines.isActive
+import kotlinx.coroutines.launch
+
+/** Único dueño del reproductor. La interfaz y el sistema lo controlan a través de la MediaSession. */
+@AndroidEntryPoint
+class PlaybackService : MediaSessionService() {
+    @Inject lateinit var library: LibraryRepository
+    @Inject lateinit var queueStore: QueueStore
+    @Inject lateinit var errors: PlaybackErrors
+    @Inject lateinit var engine: AudioEngine
+
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+    /** Sobrevive al servicio para que la última escritura no se pierda al cerrarlo. */
+    private val writes = CoroutineScope(SupervisorJob() + Dispatchers.IO.limitedParallelism(1))
+    private lateinit var player: ExoPlayer
+    private var session: MediaSession? = null
+    private var ticker: Job? = null
+    private var saveQueue: Job? = null
+    private var consecutiveErrors = 0
+    private var currentDuration = 0L
+    private val listens = ListenTracker(SystemClock::elapsedRealtime)
+
+    override fun onCreate() {
+        super.onCreate()
+        player = ExoPlayer.Builder(this, engine.renderersFactory())
+            .setAudioAttributes(
+                AudioAttributes.Builder().setUsage(C.USAGE_MEDIA).setContentType(C.AUDIO_CONTENT_TYPE_MUSIC).build(),
+                /* handleAudioFocus = */ true,
+            )
+            .setHandleAudioBecomingNoisy(true)
+            .setWakeMode(C.WAKE_MODE_LOCAL)
+            .build()
+        player.addListener(Listener())
+        player.addAnalyticsListener(engine.analytics)
+        session = MediaSession.Builder(this, player)
+            .setCallback(SessionCallback())
+            .apply { launchIntent()?.let(::setSessionActivity) }
+            .build()
+        scope.launch { restoreQueue() }
+    }
+
+    private fun launchIntent(): PendingIntent? = packageManager.getLaunchIntentForPackage(packageName)?.let {
+        PendingIntent.getActivity(this, 0, it.addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP), PendingIntent.FLAG_IMMUTABLE)
+    }
+
+    override fun onGetSession(controllerInfo: MediaSession.ControllerInfo) = session
+
+    /** Deja la última cola lista y en pausa, salvo que el usuario ya haya pedido otra cosa. */
+    private suspend fun restoreQueue() {
+        val saved = queueStore.load() ?: return
+        val restored = savedItems() ?: return
+        if (player.mediaItemCount > 0) return
+        player.shuffleModeEnabled = saved.shuffle
+        player.repeatMode = saved.repeat.toMedia3()
+        player.setMediaItems(restored.mediaItems, restored.startIndex, restored.startPositionMs)
+        player.prepare()
+    }
+
+    private suspend fun savedItems(): MediaItemsWithStartPosition? {
+        val saved = queueStore.load() ?: return null
+        val tracks = library.tracksByIds(saved.trackIds).ifEmpty { return null }
+        val currentId = saved.trackIds[saved.index]
+        val index = tracks.indexOfFirst { it.id == currentId }
+        // Si la cola conserva todas sus pistas, el índice exacto distingue repeticiones de una misma pista.
+        val start = if (tracks.size == saved.trackIds.size) saved.index else index.coerceAtLeast(0)
+        return MediaItemsWithStartPosition(tracks.map { it.toMediaItem() }, start, if (index >= 0) saved.positionMs else 0)
+    }
+
+    private inner class SessionCallback : MediaSession.Callback {
+        /** Los controladores solo envían ids; la ubicación del archivo se resuelve siempre en la biblioteca. */
+        override fun onAddMediaItems(
+            mediaSession: MediaSession,
+            controller: MediaSession.ControllerInfo,
+            mediaItems: List<MediaItem>,
+        ): ListenableFuture<List<MediaItem>> = scope.future { resolve(mediaItems) }
+
+        override fun onSetMediaItems(
+            mediaSession: MediaSession,
+            controller: MediaSession.ControllerInfo,
+            mediaItems: List<MediaItem>,
+            startIndex: Int,
+            startPositionMs: Long,
+        ): ListenableFuture<MediaItemsWithStartPosition> = scope.future {
+            val resolved = resolve(mediaItems)
+            val index = when {
+                startIndex == C.INDEX_UNSET || resolved.size == mediaItems.size -> startIndex
+                else -> resolved.indexOfFirst { it.mediaId == mediaItems.getOrNull(startIndex)?.mediaId }.coerceAtLeast(0)
+            }
+            MediaItemsWithStartPosition(resolved, index, startPositionMs)
+        }
+
+        override fun onPlaybackResumption(
+            mediaSession: MediaSession,
+            controller: MediaSession.ControllerInfo,
+            isForPlayback: Boolean,
+        ): ListenableFuture<MediaItemsWithStartPosition> = scope.future {
+            savedItems() ?: throw UnsupportedOperationException("No hay una cola guardada")
+        }
+
+        private suspend fun resolve(items: List<MediaItem>) =
+            library.tracksByIds(items.mapNotNull { it.mediaId.toLongOrNull() }).map { it.toMediaItem() }
+    }
+
+    private inner class Listener : Player.Listener {
+        override fun onIsPlayingChanged(isPlaying: Boolean) {
+            listens.onPlayingChanged(isPlaying)
+            ticker?.cancel()
+            if (isPlaying) {
+                consecutiveErrors = 0
+                ticker = scope.launch {
+                    while (isActive) {
+                        currentDuration = player.duration.orZero()
+                        delay(POSITION_SAVE_MS)
+                        savePosition()
+                    }
+                }
+            } else {
+                savePosition()
+            }
+        }
+
+        override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
+            recordListen(mediaItem?.mediaId?.toLongOrNull())
+            currentDuration = mediaItem?.mediaMetadata?.durationMs ?: 0
+            savePosition()
+        }
+
+        override fun onTimelineChanged(timeline: Timeline, reason: Int) {
+            if (reason != Player.TIMELINE_CHANGE_REASON_PLAYLIST_CHANGED) return
+            val ids = (0 until player.mediaItemCount).mapNotNull { player.getMediaItemAt(it).mediaId.toLongOrNull() }
+            saveQueue?.cancel()
+            saveQueue = writes.launch {
+                delay(300)
+                queueStore.saveQueue(ids)
+            }
+            savePosition()
+        }
+
+        override fun onShuffleModeEnabledChanged(shuffleModeEnabled: Boolean) = saveModes()
+        override fun onRepeatModeChanged(repeatMode: Int) = saveModes()
+
+        override fun onPlaybackStateChanged(playbackState: Int) {
+            if (playbackState == Player.STATE_ENDED) recordListen(null)
+        }
+
+        override fun onPlayerError(error: PlaybackException) {
+            errors.report(error.kind(), player.currentMediaItem?.mediaMetadata?.title?.toString())
+            // Sin límite, una cola con todos sus archivos dañados en modo repetir giraría para siempre.
+            if (++consecutiveErrors >= player.mediaItemCount.coerceAtMost(MAX_SKIPS)) return
+            if (player.hasNextMediaItem() && player.repeatMode != Player.REPEAT_MODE_ONE) {
+                player.seekToNextMediaItem()
+                player.prepare()
+            }
+        }
+    }
+
+    private fun recordListen(next: Long?) {
+        val done = listens.onTrack(next, currentDuration) ?: return
+        val playedAt = System.currentTimeMillis() - (SystemClock.elapsedRealtime() - done.startedAt)
+        writes.launch { library.recordPlayback(done.trackId, playedAt, done.listenedMs) }
+    }
+
+    private fun savePosition() {
+        if (player.mediaItemCount == 0) return
+        val index = player.currentMediaItemIndex
+        val position = player.currentPosition
+        writes.launch { queueStore.savePosition(index, position) }
+    }
+
+    private fun saveModes() {
+        val shuffle = player.shuffleModeEnabled
+        val repeat = repeatModeOf(player.repeatMode)
+        writes.launch { queueStore.saveModes(shuffle, repeat) }
+    }
+
+    override fun onDestroy() {
+        savePosition()
+        recordListen(null)
+        scope.cancel()
+        session?.release()
+        session = null
+        player.removeAnalyticsListener(engine.analytics)
+        player.release()
+        super.onDestroy()
+    }
+
+    private companion object {
+        const val POSITION_SAVE_MS = 10_000L
+        const val MAX_SKIPS = 10
+    }
+}

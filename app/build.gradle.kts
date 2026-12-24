@@ -65,6 +65,10 @@ android {
 dependencies {
     implementation(project(":ui"))
     implementation(project(":domain"))
+    implementation(project(":data"))
+    implementation(project(":playback"))
+    implementation(libs.androidx.work)
+    implementation(libs.androidx.hilt.work)
     implementation(libs.androidx.core)
     implementation(libs.androidx.activity.compose)
     implementation(libs.androidx.lifecycle.runtime.compose)
