@@ -13,7 +13,7 @@
 
 **[Descargar Tonmeister 0.2.0 (APK, 79 MB)](https://github.com/NikevX-coder/TonMeister-Releases/releases/download/v0.2.0/Tonmeister-0.2.0-debug.apk)** · [Todas las versiones](https://github.com/NikevX-coder/TonMeister-Releases/releases)
 
-- **Acceso:** la descarga es pública. El código está en este repositorio, que es privado.
+- **Acceso:** la descarga es pública. El código está en este repositorio, también público.
 - **Instalación:** abre el APK en el teléfono y permite instalar aplicaciones de ese origen.
 - **Compilación Debug,** firmada con una clave de desarrollo. Una futura versión con firma de producción exigirá desinstalar esta, y se perderán listas, favoritos e historial.
 - **Probada solo en un emulador** con Android 16.

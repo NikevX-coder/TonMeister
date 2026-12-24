@@ -15,7 +15,7 @@ Los de metadatos son opcionales, se activan por separado en Ajustes y vienen **d
 - **Cuándo:** solo al pulsar «Buscar actualizaciones». No envía datos de la biblioteca.
 - **Qué se ofrece:** la versión más alta, si supera a la instalada, no es un borrador e incluye un APK del mismo repositorio. Admite versiones preliminares.
 - **Descarga:** la hace el navegador; la app no pide permiso para instalar paquetes.
-- **Repositorio de descargas:** [TonMeister-Releases](https://github.com/NikevX-coder/TonMeister-Releases), público y sin código. El del código es privado y respondería 404. No se incluye un token, porque se podría extraer del APK.
+- **Repositorio de descargas:** [TonMeister-Releases](https://github.com/NikevX-coder/TonMeister-Releases), público y solo con los APK. La consulta es anónima: no se incluye un token, porque se podría extraer del APK.
 - **Límite de GitHub sin cuenta:** 60 consultas por hora y dirección IP.
 
 ## Comportamiento
