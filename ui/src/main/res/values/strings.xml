@@ -1,0 +1,10 @@
+<resources>
+    <string name="brand" translatable="false">TONMEISTER</string>
+    <string name="tagline" translatable="false">High Fidelity Music Experience</string>
+    <string name="nav_home">Inicio</string>
+    <string name="nav_library">Biblioteca</string>
+    <string name="nav_search">Buscar</string>
+    <string name="nav_audio_lab">Audio Lab</string>
+    <string name="nav_settings">Ajustes</string>
+    <string name="not_available_yet">Esta sección todavía no está implementada.</string>
+</resources>
