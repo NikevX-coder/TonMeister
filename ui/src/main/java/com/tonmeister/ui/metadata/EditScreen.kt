@@ -154,62 +154,65 @@ fun EditScreen(onBack: () -> Unit, vm: EditViewModel = hiltViewModel()) {
     val t = track ?: return
     val m = metadata ?: return
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { it?.let(vm::setCover) }
-    Column(Modifier.fillMaxSize().imePadding().verticalScroll(rememberScrollState()).testTag("edit")) {
+    Column(Modifier.fillMaxSize().imePadding().testTag("edit")) {
         ScreenHeader(stringResource(R.string.edit_title), onBack) {
             if (m.override != null) IconButton(vm::revert) { Icon(Icons.AutoMirrored.Outlined.Undo, stringResource(R.string.edit_revert)) }
         }
-        Text(stringResource(R.string.edit_note), Modifier.padding(horizontal = 16.dp), style = MaterialTheme.typography.bodySmall, color = TmColors.GrayText)
-        Row(Modifier.padding(16.dp), Arrangement.spacedBy(16.dp), Alignment.CenterVertically) {
-            Artwork(t.artworkPath, Modifier.size(104.dp))
-            Column {
-                TextButton({ picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }) {
-                    Icon(Icons.Outlined.Image, null)
-                    Text(stringResource(R.string.edit_cover), Modifier.padding(start = 8.dp))
+        // La cabecera queda fija: volver y deshacer siguen a mano al desplazarse por los campos.
+        Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
+            Text(stringResource(R.string.edit_note), Modifier.padding(horizontal = 16.dp), style = MaterialTheme.typography.bodySmall, color = TmColors.GrayText)
+            Row(Modifier.padding(16.dp), Arrangement.spacedBy(16.dp), Alignment.CenterVertically) {
+                Artwork(t.artworkPath, Modifier.size(104.dp))
+                Column {
+                    TextButton({ picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }) {
+                        Icon(Icons.Outlined.Image, null)
+                        Text(stringResource(R.string.edit_cover), Modifier.padding(start = 8.dp))
+                    }
+                    if (imageError) Text(stringResource(R.string.edit_cover_error), color = TmColors.Alert, style = MaterialTheme.typography.bodySmall)
+                    Text(t.format.describe(), Modifier.padding(start = 12.dp), style = TechnicalText, color = TmColors.GrayText)
                 }
-                if (imageError) Text(stringResource(R.string.edit_cover_error), color = TmColors.Alert, style = MaterialTheme.typography.bodySmall)
-                Text(t.format.describe(), Modifier.padding(start = 12.dp), style = TechnicalText, color = TmColors.GrayText)
             }
-        }
-        // La clave reinicia los campos cuando cambian los datos guardados, por ejemplo al aplicar un candidato.
-        androidx.compose.runtime.key(m) {
-            val o = m.original
-            val e = m.override
-            var title by rememberSaveable { mutableStateOf(e?.title ?: o.title ?: t.title) }
-            var artist by rememberSaveable { mutableStateOf(e?.artist ?: o.artist.orEmpty()) }
-            var album by rememberSaveable { mutableStateOf(e?.album ?: o.album.orEmpty()) }
-            var albumArtist by rememberSaveable { mutableStateOf(e?.albumArtist ?: o.albumArtist.orEmpty()) }
-            var genre by rememberSaveable { mutableStateOf(e?.genre ?: o.genre.orEmpty()) }
-            var year by rememberSaveable { mutableStateOf((e?.year ?: o.year)?.toString().orEmpty()) }
-            Field(R.string.field_title, title, o.title) { title = it }
-            Field(R.string.field_artist, artist, o.artist) { artist = it }
-            Field(R.string.field_album, album, o.album) { album = it }
-            Field(R.string.field_album_artist, albumArtist, o.albumArtist) { albumArtist = it }
-            Field(R.string.field_genre, genre, o.genre) { genre = it }
-            Field(R.string.field_year, year, o.year?.toString(), KeyboardType.Number) { v -> year = v.filter(Char::isDigit).take(4) }
-            Button({ vm.save(MetadataEdit(title, artist, album, albumArtist, genre, year.toIntOrNull())) }, Modifier.fillMaxWidth().padding(16.dp)) {
-                Text(stringResource(R.string.save))
+            // La clave reinicia los campos cuando cambian los datos guardados, por ejemplo al aplicar un candidato.
+            androidx.compose.runtime.key(m) {
+                val o = m.original
+                val e = m.override
+                var title by rememberSaveable { mutableStateOf(e?.title ?: o.title ?: t.title) }
+                var artist by rememberSaveable { mutableStateOf(e?.artist ?: o.artist.orEmpty()) }
+                var album by rememberSaveable { mutableStateOf(e?.album ?: o.album.orEmpty()) }
+                var albumArtist by rememberSaveable { mutableStateOf(e?.albumArtist ?: o.albumArtist.orEmpty()) }
+                var genre by rememberSaveable { mutableStateOf(e?.genre ?: o.genre.orEmpty()) }
+                var year by rememberSaveable { mutableStateOf((e?.year ?: o.year)?.toString().orEmpty()) }
+                Field(R.string.field_title, title, o.title) { title = it }
+                Field(R.string.field_artist, artist, o.artist) { artist = it }
+                Field(R.string.field_album, album, o.album) { album = it }
+                Field(R.string.field_album_artist, albumArtist, o.albumArtist) { albumArtist = it }
+                Field(R.string.field_genre, genre, o.genre) { genre = it }
+                Field(R.string.field_year, year, o.year?.toString(), KeyboardType.Number) { v -> year = v.filter(Char::isDigit).take(4) }
+                Button({ vm.save(MetadataEdit(title, artist, album, albumArtist, genre, year.toIntOrNull())) }, Modifier.fillMaxWidth().padding(16.dp)) {
+                    Text(stringResource(R.string.save))
+                }
             }
-        }
-        SectionTitle(stringResource(R.string.edit_online))
-        TextButton(vm::find, Modifier.padding(horizontal = 8.dp), enabled = search != SearchState.Loading) {
-            Icon(Icons.Outlined.TravelExplore, null)
-            Text(stringResource(R.string.edit_search), Modifier.padding(start = 8.dp))
-        }
-        when (val s = search) {
-            SearchState.Idle -> Unit
-            SearchState.Loading -> CircularProgressIndicator(Modifier.padding(24.dp))
-            is SearchState.Done -> when (val r = s.result) {
-                is Remote.Failure -> Message(remoteMessage(r.reason))
-                Remote.NotFound -> Message(stringResource(R.string.edit_not_found))
-                is Remote.Success -> {
-                    Message(stringResource(R.string.edit_choose))
-                    r.value.forEach { c ->
-                        val v = c.candidate
-                        MediaRow(
-                            listOfNotNull(v.title, v.disambiguation?.let { "($it)" }).joinToString(" "),
-                            listOfNotNull(v.artist, v.album, v.year?.toString(), v.durationMs?.let(::formatDuration)).joinToString(" · "),
-                            null, { vm.apply(c) }, trailing = "${(c.score * 100).toInt()} %",
-                        )
+            SectionTitle(stringResource(R.string.edit_online))
+            TextButton(vm::find, Modifier.padding(horizontal = 8.dp), enabled = search != SearchState.Loading) {
+                Icon(Icons.Outlined.TravelExplore, null)
+                Text(stringResource(R.string.edit_search), Modifier.padding(start = 8.dp))
+            }
+            when (val s = search) {
+                SearchState.Idle -> Unit
+                SearchState.Loading -> CircularProgressIndicator(Modifier.padding(24.dp))
+                is SearchState.Done -> when (val r = s.result) {
+                    is Remote.Failure -> Message(remoteMessage(r.reason))
+                    Remote.NotFound -> Message(stringResource(R.string.edit_not_found))
+                    is Remote.Success -> {
+                        Message(stringResource(R.string.edit_choose))
+                        r.value.forEach { c ->
+                            val v = c.candidate
+                            MediaRow(
+                                listOfNotNull(v.title, v.disambiguation?.let { "($it)" }).joinToString(" "),
+                                listOfNotNull(v.artist, v.album, v.year?.toString(), v.durationMs?.let(::formatDuration)).joinToString(" · "),
+                                null, { vm.apply(c) }, trailing = "${(c.score * 100).toInt()} %",
+                            )
+                        }
                     }
                 }
             }

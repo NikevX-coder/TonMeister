@@ -1,8 +1,10 @@
 package com.tonmeister.player
 
 import android.content.pm.ActivityInfo
+import android.view.WindowInsets
 import androidx.annotation.StringRes
 import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.test.ComposeTimeoutException
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
@@ -53,6 +55,20 @@ class InterfaceTest {
         go(TopDestination.SEARCH)
         wait(hasSetTextAction())
         ui.onNode(hasSetTextAction()).performTextReplacement(text)
+    }
+
+    private fun keyboardVisible() = ui.runOnUiThread { ui.activity.window.decorView.rootWindowInsets?.isVisible(WindowInsets.Type.ime()) == true }
+
+    /** El teclado se abre con retraso y puede tapar un botón justo antes de pulsarlo: se espera a que salga y se cierra. */
+    private fun hideKeyboard() {
+        try {
+            ui.waitUntil(5_000) { keyboardVisible() }
+        } catch (_: ComposeTimeoutException) {
+            return // Dispositivo sin teclado en pantalla.
+        }
+        ui.runOnUiThread { ui.activity.window.insetsController?.hide(WindowInsets.Type.ime()) }
+        ui.waitUntil(5_000) { !keyboardVisible() }
+        ui.waitForIdle()
     }
 
     /** Pista de 90 s: no termina en mitad de la prueba. */
@@ -164,6 +180,7 @@ class InterfaceTest {
         val field = hasSetTextAction() and hasText("Tono largo")
         wait(field)
         ui.onNode(field).performTextReplacement("Tono corregido")
+        hideKeyboard()
         ui.onNode(hasText(s(R.string.save))).performScrollTo().performClick()
         wait(icon(R.string.edit_revert))
         assertEquals("Tono corregido", runBlocking { app.library().track(TestLibrary.load().getValue("Tono largo").id).first()!!.title })

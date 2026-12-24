@@ -4,6 +4,7 @@ import com.tonmeister.domain.audio.AudioEngineMonitor
 import com.tonmeister.domain.audio.AudioProfileRepository
 import com.tonmeister.domain.library.LibraryRepository
 import com.tonmeister.domain.library.LibraryScanner
+import com.tonmeister.domain.metadata.MetadataRepository
 import com.tonmeister.domain.playback.PlaybackController
 import dagger.hilt.EntryPoint
 import dagger.hilt.InstallIn
@@ -15,6 +16,7 @@ import dagger.hilt.components.SingletonComponent
 interface TestAccess {
     fun player(): PlaybackController
     fun library(): LibraryRepository
+    fun metadata(): MetadataRepository
     fun scanner(): LibraryScanner
     fun audio(): AudioProfileRepository
     fun monitor(): AudioEngineMonitor

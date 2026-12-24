@@ -126,9 +126,9 @@ fun ScreenHeader(title: String, onBack: (() -> Unit)? = null, actions: @Composab
 }
 
 @Composable
-fun EmptyState(title: String, hint: String? = null, modifier: Modifier = Modifier, action: @Composable () -> Unit = {}) {
+fun EmptyState(title: String, hint: String? = null, action: @Composable () -> Unit = {}) {
     Column(
-        modifier.fillMaxWidth().padding(32.dp), Arrangement.Center, Alignment.CenterHorizontally,
+        Modifier.fillMaxWidth().padding(32.dp), Arrangement.Center, Alignment.CenterHorizontally,
     ) {
         Text(title, style = MaterialTheme.typography.titleLarge, textAlign = TextAlign.Center)
         if (hint != null) {

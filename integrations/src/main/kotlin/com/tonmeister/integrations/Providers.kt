@@ -55,10 +55,12 @@ class MusicBrainzProvider(
         val lucene = buildString {
             append("recording:\"${escape(title)}\"")
             query.artist?.let { append(" AND artist:\"${escape(it)}\"") }
+            // La segunda mitad siempre se cumple: el álbum sube el resultado, pero no excluye al resto.
+            query.album?.let { append(" AND (release:\"${escape(it)}\"^2 OR recording:\"${escape(title)}\")") }
         }
         val url = base.newBuilder().addPathSegment("recording").addQueryParameter("query", lucene)
             .addQueryParameter("fmt", "json").addQueryParameter("limit", "25").build()
-        val result = api.json(Provider.MUSICBRAINZ, limiter, url, key(title, query.artist)) { json, body ->
+        val result = api.json(Provider.MUSICBRAINZ, limiter, url, key(title, query.artist, query.album)) { json, body ->
             json.decodeFromString<Response>(body)
         }
         return when (result) {

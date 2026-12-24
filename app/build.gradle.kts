@@ -65,6 +65,8 @@ android {
         kotlin.directories += rootProject.file("testing/java").path
     }
 
+    lint { checkDependencies = true }
+
     packaging.resources.excludes += "/META-INF/{AL2.0,LGPL2.1}"
 }
 

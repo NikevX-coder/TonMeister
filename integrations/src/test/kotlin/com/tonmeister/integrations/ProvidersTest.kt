@@ -55,7 +55,7 @@ class ProvidersTest {
         assertEquals("Miles Davis & Bill Evans", c.artist)
         val request = server.takeRequest()
         assertEquals("Tonmeister/1.0 ( https://example.org )", request.headers["User-Agent"])
-        assertEquals("recording:\"so what\" AND artist:\"Miles \\\"M\\\" Davis\"", request.url.queryParameter("query"))
+        assertEquals("recording:\"so what\" AND artist:\"Miles \\\"M\\\" Davis\" AND (release:\"Kind of Blue\"^2 OR recording:\"so what\")", request.url.queryParameter("query"))
         assertEquals("json", request.url.queryParameter("fmt"))
     }
 
@@ -93,6 +93,15 @@ class ProvidersTest {
         assertEquals(1, server.requestCount)
         reply(503)
         assertEquals(Remote.Reason.RATE_LIMITED, (musicBrainz().search(query) as Remote.Failure).reason)
+    }
+
+    @Test fun `una espera breve se reintenta una sola vez`() = runBlocking {
+        reply(503, "", "Retry-After" to "1")
+        reply(200, recording)
+        assertTrue(musicBrainz().search(query) is Remote.Success)
+        repeat(2) { reply(503, "", "Retry-After" to "1") }
+        assertEquals(Remote.Failure(Remote.Reason.RATE_LIMITED, 1), musicBrainz().search(query.copy(title = "Otra")))
+        assertEquals(4, server.requestCount)
     }
 
     @Test fun `tiempo de espera, servidor caido y sin conexion se distinguen`() = runBlocking {

@@ -24,6 +24,8 @@ object TestLibrary {
         TestMedia.clear()
         files.forEach(TestMedia::insert)
         app.scanner().scan(false)
+        // Una ejecución interrumpida puede dejar títulos corregidos: se vuelve siempre a los originales.
+        app.library().tracksByFolder(TestMedia.FOLDER).first().forEach { app.metadata().revert(it.id) }
         app.library().tracksByFolder(TestMedia.FOLDER).first().associateBy { it.title }
     }.also { tracks = it }
 

@@ -13,7 +13,6 @@
     <string name="delete">Eliminar</string>
     <string name="close">Cerrar</string>
     <string name="more_options">Más opciones</string>
-    <string name="loading">Cargando</string>
 
     <string name="perm_title">Acceso a tu música</string>
     <string name="perm_body">Tonmeister lee los archivos de audio del dispositivo para reproducirlos. No los copia, no los modifica y no los envía a ningún sitio.</string>
