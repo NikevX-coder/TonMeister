@@ -72,9 +72,9 @@ keyPassword=...
 
 1. Sube `versionCode` y `versionName` en `app/build.gradle.kts`.
 2. Compila y firma **siempre con la misma clave**. Con otra, Android no actualiza y hay que desinstalar.
-3. Crea en GitHub una versión con etiqueta `vX.Y.Z` y adjunta el APK. La app compara esa etiqueta con la instalada.
+3. Crea en [TonMeister-Releases](https://github.com/NikevX-coder/TonMeister-Releases/releases) una versión con etiqueta `vX.Y.Z` y adjunta el APK. La app compara esa etiqueta con la instalada.
 
-La app consulta el repositorio de `tonmeister.repository`, que debe ser público para que encuentre las versiones.
+La app consulta el repositorio de `tonmeister.repository`. Debe seguir siendo público y no contener código ni claves.
 
 ## Problemas conocidos
 

@@ -69,8 +69,8 @@
 | MusicBrainz real | Correcta 2 veces; otras, 503 | `LiveProvidersTest` | 2026-12-23 | Depende de la carga del servicio | Parcial |
 | Cover Art Archive real | Conexión rechazada | `LiveProvidersTest` | 2026-12-23 | Un filtro de la red intercepta `archive.org` | **Fallida por la red** |
 | TheAudioDB real | Respuesta válida | Consulta directa | 2026-12-23 | No probada desde la app | Parcial |
-| Buscar actualizaciones | Detecta la versión nueva, y descarta borradores y enlaces ajenos | `ProvidersTest`, revisión manual con un repositorio público de ejemplo | 2026-12-24 | Con el repositorio propio, privado, responde «No hay versiones disponibles» | Parcial |
-| Descargar e instalar una actualización | — | — | — | Requiere versiones públicas | **No verificada** |
+| Buscar actualizaciones | Una copia 0.1.9 detecta la 0.2.0; la 0.2.0 indica que está al día. Descarta borradores y enlaces ajenos | `ProvidersTest`, revisión manual con la versión publicada | 2026-12-24 | | Correcta |
+| Descargar e instalar una actualización | La descarga pública coincide en SHA-256 y se instala sobre la anterior | `curl` y `adb install -r` | 2026-12-24 | No se probó el paso por el navegador del teléfono | Parcial |
 | Aplicar desde la app un resultado real | — | — | — | Solo con datos simulados | **No verificada** |
 
 ## Interfaz

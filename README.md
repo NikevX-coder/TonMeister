@@ -5,19 +5,19 @@
 *High Fidelity Music Experience.* Reproductor de música local para Android con motor DSP propio.
 
 - **Desarrollado por:** BlackNoise. Inc
-- **Versión del código:** 0.2.0, preliminar. La última publicada es la 0.1.0
+- **Versión:** 0.2.0, preliminar
 - **Requisitos:** Android 15 (API 35) o superior
 - **Tecnología:** Kotlin, Jetpack Compose, Media3, Room, Hilt
 
 ## Descargar
 
-**[Descargar Tonmeister 0.1.0 (APK, 79 MB)](https://github.com/NikevX-coder/TonMeister/releases/download/v0.1.0/Tonmeister-0.1.0-debug.apk)** · [Todas las versiones](https://github.com/NikevX-coder/TonMeister/releases)
+**[Descargar Tonmeister 0.2.0 (APK, 79 MB)](https://github.com/NikevX-coder/TonMeister-Releases/releases/download/v0.2.0/Tonmeister-0.2.0-debug.apk)** · [Todas las versiones](https://github.com/NikevX-coder/TonMeister-Releases/releases)
 
-- **Acceso:** el repositorio es privado. Inicia sesión en GitHub con una cuenta que tenga permiso; si no, verás un error 404.
+- **Acceso:** la descarga es pública. El código está en este repositorio, que es privado.
 - **Instalación:** abre el APK en el teléfono y permite instalar aplicaciones de ese origen.
 - **Compilación Debug,** firmada con una clave de desarrollo. Una futura versión con firma de producción exigirá desinstalar esta, y se perderán listas, favoritos e historial.
 - **Probada solo en un emulador** con Android 16.
-- **SHA-256:** `69ebc43252211df649659cba65876715675627226c0427919288f61777be3b18`
+- **SHA-256:** `f02ad0a10716054b6bee160b70cf9c773dbd6c5d739a32cb47e4476b0f4b5186`
 
 ## Qué hace
 
@@ -26,7 +26,7 @@
 - **Audio Lab:** preamplificación, ecualizador gráfico de 10 bandas y paramétrico de 8, paso alto y bajo, graves, anchura estéreo, compresor, limitador, perfiles, medidores y diagnóstico de la salida.
 - **Metadatos y letras:** correcciones que no tocan el archivo, letras incorporadas o sincronizadas, y consultas opcionales a MusicBrainz, Cover Art Archive, LRCLIB y TheAudioDB.
 
-- **Actualizaciones:** consulta manual de las versiones publicadas en GitHub. **Requiere que sean públicas.**
+- **Actualizaciones:** consulta manual de las versiones publicadas en GitHub.
 
 La reproducción local no necesita Internet. Los servicios en línea vienen **desactivados**.
 

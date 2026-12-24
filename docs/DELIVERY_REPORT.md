@@ -14,7 +14,7 @@
 ## Parcial
 
 - **Servicios en línea:** implementados y probados con un servidor simulado. Ver las [pruebas reales](API_INTEGRATIONS.md#estado-de-las-pruebas-reales-2026-12-23).
-- **Buscar actualizaciones:** funciona, pero no encontrará versiones mientras el repositorio sea privado.
+- **Buscar actualizaciones:** comprobado con la versión publicada; falta el paso por el navegador en un teléfono.
 - **ALAC:** se reconoce, pero solo suena si el dispositivo trae decodificador.
 - **REFERENCE:** no altera las muestras, pero no garantiza salida bit-perfect.
 
@@ -34,8 +34,8 @@
 
 SHA-256:
 
-- Debug: `a1e12b2f61c19ea1b79c472aa5d3fbd8d3a5ec12bdc2ba7c8fafe9deb6eebc55`
-- Release: `2933df665c345954366025a22fde9fb20fa63ddbee3d777ac2e292d3b0e1163d`
+- Debug: `f02ad0a10716054b6bee160b70cf9c773dbd6c5d739a32cb47e4476b0f4b5186`
+- Release: `f66e1c25c294e098c7275714e7e402adbbd8639e133cfe2e8f0f4fb912fdeba3`
 
 ## Pruebas
 
@@ -56,4 +56,4 @@ SHA-256:
 2. Crear la clave de firma siguiendo la [guía](BUILD_GUIDE.md#firmar-la-versión-release).
 3. Definir `tonmeister.contact` antes de distribuir.
 
-La 0.2.0 está confirmada en local y sin publicar. El código está en un repositorio privado de GitHub; el APK de la 0.1.0 se descarga desde [Releases](https://github.com/NikevX-coder/TonMeister/releases/tag/v0.1.0).
+El código está en un repositorio privado de GitHub. El APK Debug se descarga desde el [repositorio público de versiones](https://github.com/NikevX-coder/TonMeister-Releases/releases/tag/v0.2.0).

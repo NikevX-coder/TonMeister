@@ -15,7 +15,7 @@ Los de metadatos son opcionales, se activan por separado en Ajustes y vienen **d
 - **Cuándo:** solo al pulsar «Buscar actualizaciones». No envía datos de la biblioteca.
 - **Qué se ofrece:** la versión más alta, si supera a la instalada, no es un borrador e incluye un APK del mismo repositorio. Admite versiones preliminares.
 - **Descarga:** la hace el navegador; la app no pide permiso para instalar paquetes.
-- **Requiere un repositorio público.** Uno privado responde 404 y la app indica que no hay versiones disponibles. No se incluye un token, porque se podría extraer del APK.
+- **Repositorio de descargas:** [TonMeister-Releases](https://github.com/NikevX-coder/TonMeister-Releases), público y sin código. El del código es privado y respondería 404. No se incluye un token, porque se podría extraer del APK.
 - **Límite de GitHub sin cuenta:** 60 consultas por hora y dirección IP.
 
 ## Comportamiento
@@ -40,5 +40,5 @@ Los de metadatos son opcionales, se activan por separado en Ajustes y vienen **d
 - **LRCLIB:** 20 resultados, con coincidencia segura.
 - **Cover Art Archive:** la descarga **no se completó** en la prueba final. El servicio redirige a `archive.org`, y la red usada presentó para ese dominio un certificado de un filtro de contenidos («MSP Filtering»). El cliente lo rechazó, que es lo correcto. Falta repetirla en una red sin ese filtro.
 - **TheAudioDB:** búsqueda directa correcta con la clave pública de prueba; no se probó desde la app.
-- **GitHub (2026-12-24):** desde la app, el repositorio propio respondió 404 por ser privado. Con un repositorio público de ejemplo se detectó y mostró la versión nueva.
+- **GitHub (2026-12-24):** una copia 0.1.9 detectó la 0.2.0, y la 0.2.0 indica que está al día.
 - **Repetir:** `.\gradlew.bat :integrations:test "-Ptonmeister.live" --tests "*Live*"`
