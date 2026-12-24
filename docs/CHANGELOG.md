@@ -1,5 +1,22 @@
 # Cambios
 
+## 0.2.0 — 2026-12-24
+
+### Añadido
+
+- **Identidad visual:** icono, icono monocromo, pantalla de arranque, notificación y logotipo a partir de los SVG de `docs/brand`.
+- **Botón central** con la portada y el avance de lo que suena; abre el reproductor.
+- **Carpetas de la biblioteca:** permite usar solo las elegidas y ocultar el resto.
+- **Imagen de álbumes, artistas, géneros, carpetas y listas:** por defecto, la portada de uno de sus discos; se puede cambiar y restaurar.
+- **Buscar actualizaciones** en las versiones de GitHub.
+- **Acerca de:** enlaces a GitHub y autoría de BlackNoise. Inc.
+
+### Cambiado
+
+- **Búsqueda:** sale de la barra y pasa a un botón flotante en Inicio y Biblioteca.
+- **Transiciones** según el sentido de la navegación; el reproductor sube y baja.
+- La barra marca siempre la sección actual, también al volver con «Atrás».
+
 ## 0.1.0 — 2026-12-23
 
 Primera versión funcional, preliminar.

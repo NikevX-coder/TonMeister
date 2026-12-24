@@ -17,9 +17,17 @@ import com.tonmeister.data.library.TagReader
 import com.tonmeister.data.library.TrackLinker
 import com.tonmeister.data.online.EmbeddedLyricsReader
 import com.tonmeister.data.prefs.FolderPreferences
+import com.tonmeister.domain.library.FolderFilter
 import com.tonmeister.domain.library.ScanState
 import com.tonmeister.domain.library.ScanSummary
 import com.tonmeister.domain.model.DuplicateReason
+import com.tonmeister.domain.model.GroupKind
+import com.tonmeister.data.library.GroupImages
+import com.tonmeister.data.library.PlaylistRepositoryImpl
+import android.graphics.Bitmap
+import java.io.ByteArrayOutputStream
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotEquals
 import com.tonmeister.testing.TestMedia
 import java.io.File
 import java.util.UUID
@@ -111,6 +119,59 @@ class ScannerTest {
         val lyrics = EmbeddedLyricsReader(context)
         assertTrue(lyrics.read(t.getValue("Tono FLAC 16/44").uri)!!.contains("Segunda línea"))
         assertNull(lyrics.read(t.getValue("Tono AAC").uri))
+    }
+
+    @Test fun solo_las_carpetas_elegidas_forman_la_biblioteca() = runBlocking {
+        TestMedia.insert("mp3.mp3")
+        scan()
+        val id = mine().getValue("Tono MP3").id
+        library.setFavorite(id, true)
+        assertEquals(1, scanner().detectedFolders()[TestMedia.FOLDER])
+
+        folders.setFilter(FolderFilter(true, setOf("primary/Otra")))
+        scan()
+        assertTrue(library.tracks.first().isEmpty())
+        // Sigue detectada, para poder volver a elegirla.
+        assertEquals(1, scanner().detectedFolders()[TestMedia.FOLDER])
+
+        folders.setFilter(FolderFilter(true, setOf(TestMedia.FOLDER)))
+        scan()
+        assertEquals(setOf(TestMedia.FOLDER), library.tracks.first().map { it.folder }.toSet())
+        assertEquals(id, mine().getValue("Tono MP3").id)
+        assertTrue(mine().getValue("Tono MP3").favorite)
+    }
+
+    @Test fun imagen_predeterminada_y_elegida_de_cada_grupo() = runBlocking {
+        listOf("mp3.mp3", "wav_16_44.wav").forEach(TestMedia::insert)
+        scan()
+        val t = mine().getValue("Tono MP3")
+        val metadata = GroupImages(db, ArtworkStore(context, db.scan()))
+        val playlists = PlaylistRepositoryImpl(db.playlists())
+        val list = playlists.create("Lista").also { playlists.add(it, listOf(t.id)) }
+        suspend fun images() = mapOf(
+            GroupKind.ARTIST to library.artist(t.artistId!!).first()!!.imagePath, GroupKind.ALBUM to library.album(t.albumId!!).first()!!.artworkPath,
+            GroupKind.FOLDER to library.folders.first().single { it.name == TestMedia.FOLDER }.artworkPath,
+            GroupKind.PLAYLIST to playlists.playlist(list).first()!!.artworkPath,
+        )
+        // Sin elegir nada, cada grupo toma la portada de uno de sus discos.
+        val all = library.tracks.first()
+        val own = mapOf(
+            GroupKind.ARTIST to all.filter { it.artistId == t.artistId }, GroupKind.ALBUM to all.filter { it.albumId == t.albumId },
+            GroupKind.FOLDER to all.filter { it.folder == TestMedia.FOLDER }, GroupKind.PLAYLIST to listOf(t),
+        ).mapValues { (_, list) -> list.mapNotNull { it.artworkPath } }
+        val before = images()
+        before.forEach { (kind, path) -> assertTrue("$kind", path != null && path in own.getValue(kind)) }
+
+        val png = ByteArrayOutputStream().also { Bitmap.createBitmap(8, 8, Bitmap.Config.ARGB_8888).compress(Bitmap.CompressFormat.PNG, 100, it) }.toByteArray()
+        val keys = mapOf(GroupKind.ARTIST to t.artistId.toString(), GroupKind.ALBUM to t.albumId.toString(), GroupKind.FOLDER to TestMedia.FOLDER, GroupKind.PLAYLIST to list.toString())
+        assertFalse(metadata.set(GroupKind.FOLDER, TestMedia.FOLDER, "texto".encodeToByteArray()))
+        keys.forEach { (kind, key) -> assertTrue(metadata.set(kind, key, png)) }
+        images().forEach { (kind, path) -> assertNotEquals("$kind", before[kind], path) }
+        // La portada elegida para el álbum también llega a sus pistas.
+        assertEquals(images()[GroupKind.ALBUM], mine().getValue("Tono MP3").artworkPath)
+
+        keys.forEach { (kind, key) -> assertTrue(metadata.set(kind, key, null)); assertFalse(metadata.has(kind, key).first()) }
+        assertEquals(before, images())
     }
 
     @Test fun permiso_revocado_no_borra_la_biblioteca() = runBlocking {

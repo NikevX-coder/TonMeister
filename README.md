@@ -1,8 +1,11 @@
+![Tonmeister](docs/brand/tonmeister-wordmark.svg)
+
 # Tonmeister
 
 *High Fidelity Music Experience.* Reproductor de música local para Android con motor DSP propio.
 
-- **Versión:** 0.1.0, preliminar
+- **Desarrollado por:** BlackNoise. Inc
+- **Versión del código:** 0.2.0, preliminar. La última publicada es la 0.1.0
 - **Requisitos:** Android 15 (API 35) o superior
 - **Tecnología:** Kotlin, Jetpack Compose, Media3, Room, Hilt
 
@@ -18,10 +21,12 @@
 
 ## Qué hace
 
-- **Biblioteca:** MediaStore y carpetas elegidas; escaneo incremental, álbumes, artistas, géneros, carpetas, listas, favoritos, historial y duplicados.
+- **Biblioteca:** todo el dispositivo o solo las carpetas que elijas; imagen propia para álbumes, artistas, géneros, carpetas y listas; escaneo incremental, álbumes, artistas, géneros, carpetas, listas, favoritos, historial y duplicados.
 - **Reproducción:** segundo plano, notificación y pantalla bloqueada, cola editable, aleatorio, repetición y recuperación de la última cola.
 - **Audio Lab:** preamplificación, ecualizador gráfico de 10 bandas y paramétrico de 8, paso alto y bajo, graves, anchura estéreo, compresor, limitador, perfiles, medidores y diagnóstico de la salida.
 - **Metadatos y letras:** correcciones que no tocan el archivo, letras incorporadas o sincronizadas, y consultas opcionales a MusicBrainz, Cover Art Archive, LRCLIB y TheAudioDB.
+
+- **Actualizaciones:** consulta manual de las versiones publicadas en GitHub. **Requiere que sean públicas.**
 
 La reproducción local no necesita Internet. Los servicios en línea vienen **desactivados**.
 

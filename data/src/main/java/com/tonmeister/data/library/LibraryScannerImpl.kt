@@ -20,6 +20,7 @@ import com.tonmeister.data.db.ScanRow
 import com.tonmeister.data.db.TonmeisterDatabase
 import com.tonmeister.data.db.TrackEntity
 import com.tonmeister.data.prefs.FolderPreferences
+import com.tonmeister.domain.library.FolderFilter
 import com.tonmeister.domain.library.LibraryScanner
 import com.tonmeister.domain.library.MusicFolder
 import com.tonmeister.domain.library.ScanState
@@ -65,6 +66,8 @@ class LibraryScannerImpl @Inject constructor(
     override val folders: Flow<List<MusicFolder>> = folderPrefs.folders.map { uris ->
         uris.map { MusicFolder(it, saf.displayName(it.toUri()), saf.isAccessible(it.toUri())) }
     }
+
+    override val folderFilter = folderPrefs.filter
 
     override fun requestScan(full: Boolean) {
         observeChanges()
@@ -116,7 +119,8 @@ class LibraryScannerImpl @Inject constructor(
         val found = LinkedHashMap<String, FoundFile>()
         if (permission) mediaStore.list()?.let { list ->
             completed += SOURCE_MEDIASTORE
-            list.forEach { found.putIfAbsent(it.path, it) }
+            val filter = folderPrefs.filter.first()
+            list.filter { filter.accepts(it.folder) }.forEach { found.putIfAbsent(it.path, it) }
         }
         var inaccessible = 0
         for (tree in trees) {
@@ -224,6 +228,15 @@ class LibraryScannerImpl @Inject constructor(
         if (saf.isAccessible(uri.toUri())) {
             context.contentResolver.releasePersistableUriPermission(uri.toUri(), Intent.FLAG_GRANT_READ_URI_PERMISSION)
         }
+        requestScan()
+    }
+
+    override suspend fun detectedFolders(): Map<String, Int> = withContext(Dispatchers.IO) {
+        if (mediaStore.hasPermission()) mediaStore.list().orEmpty().groupingBy { it.folder }.eachCount() else emptyMap()
+    }
+
+    override suspend fun setFolderFilter(filter: FolderFilter) {
+        folderPrefs.setFilter(filter)
         requestScan()
     }
 

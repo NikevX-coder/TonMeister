@@ -11,22 +11,26 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.foundation.layout.consumeWindowInsets
-import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material.icons.outlined.Lyrics
+import androidx.compose.material.icons.outlined.Search
+import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.NavigationBar
@@ -45,6 +49,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
@@ -59,6 +64,7 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
+import com.tonmeister.domain.model.GroupKind
 import com.tonmeister.domain.model.Track
 import com.tonmeister.domain.playback.PlaybackError
 import com.tonmeister.ui.audiolab.AudioLabScreen
@@ -71,16 +77,21 @@ import com.tonmeister.ui.library.MusicAccess
 import com.tonmeister.ui.library.SearchScreen
 import com.tonmeister.ui.lyrics.LyricsScreen
 import com.tonmeister.ui.metadata.EditScreen
+import com.tonmeister.ui.nav.Motion
+import com.tonmeister.ui.nav.PLAYER
 import com.tonmeister.ui.nav.TopDestination
 import com.tonmeister.ui.player.MiniPlayer
+import com.tonmeister.ui.player.NowPlayingButton
 import com.tonmeister.ui.player.NowPlayingScreen
 import com.tonmeister.ui.player.QueueScreen
+import com.tonmeister.ui.settings.FoldersScreen
 import com.tonmeister.ui.settings.SettingsScreen
 import com.tonmeister.ui.theme.TmColors
 import com.tonmeister.ui.theme.TonmeisterTheme
 import kotlinx.coroutines.launch
 
-private const val PLAYER = "player"
+private const val SEARCH = "search"
+private const val FOLDERS = "folders"
 private const val QUEUE = "queue"
 private const val LYRICS = "lyrics"
 
@@ -94,7 +105,7 @@ fun TonmeisterRoot() = TonmeisterTheme {
     val access = rememberMusicAccess(app, snackbar)
     var menu by remember { mutableStateOf<Track?>(null) }
 
-    fun open(kind: DetailKind, arg: String) = nav.navigate("detail/$kind/${Uri.encode(arg)}")
+    fun open(kind: GroupKind, arg: String) = nav.navigate("detail/$kind/${Uri.encode(arg)}")
     var section by rememberSaveable { mutableStateOf(TopDestination.HOME) }
     fun goTop(d: TopDestination) {
         // El reproductor se abre encima de cualquier sección: no debe reaparecer al volver a ella.
@@ -109,6 +120,12 @@ fun TonmeisterRoot() = TonmeisterTheme {
         }
     }
 
+    // «Atrás» también cambia de sección sin pasar por la barra.
+    LaunchedEffect(route) { TopDestination.entries.find { it.route == route }?.let { section = it } }
+    fun selected(d: TopDestination) = section == d && route != PLAYER
+    fun openPlayer() = nav.navigate(PLAYER) { launchSingleTop = true }
+    val search: () -> Unit = { nav.navigate(SEARCH) { launchSingleTop = true } }
+
     PlaybackErrorMessages(app, snackbar)
     // Con poca altura (teléfono en horizontal) la barra inferior ocuparía casi la mitad de la pantalla.
     val rail = with(LocalDensity.current) { LocalWindowInfo.current.containerSize.height.toDp() } < 480.dp
@@ -116,7 +133,8 @@ fun TonmeisterRoot() = TonmeisterTheme {
         if (rail) NavigationRail(containerColor = TmColors.BlackSoft) {
             Column(Modifier.fillMaxHeight().verticalScroll(rememberScrollState()), Arrangement.SpaceEvenly) {
                 TopDestination.entries.forEach { d ->
-                    NavigationRailItem(route == d.route, { goTop(d) }, { Icon(d.icon, contentDescription = null) }, label = { Text(stringResource(d.label), maxLines = 1) })
+                    if (d.ordinal == TopDestination.entries.size / 2) NowPlayingButton(app, route == PLAYER, Modifier.align(Alignment.CenterHorizontally).padding(vertical = 4.dp), ::openPlayer)
+                    NavigationRailItem(selected(d), { goTop(d) }, { Icon(d.icon, contentDescription = null) }, label = { Text(stringResource(d.label), maxLines = 1) })
                 }
             }
         }
@@ -125,11 +143,14 @@ fun TonmeisterRoot() = TonmeisterTheme {
             snackbarHost = { SnackbarHost(snackbar) },
             bottomBar = {
                 Column(if (rail) Modifier.navigationBarsPadding() else Modifier) {
-                    if (route != PLAYER) MiniPlayer(app) { nav.navigate(PLAYER) { launchSingleTop = true } }
+                    if (route != PLAYER) MiniPlayer(app, ::openPlayer)
                     if (!rail) NavigationBar {
                         TopDestination.entries.forEach { d ->
+                            if (d.ordinal == TopDestination.entries.size / 2) {
+                                Box(Modifier.weight(1f), Alignment.Center) { NowPlayingButton(app, route == PLAYER, onClick = ::openPlayer) }
+                            }
                             NavigationBarItem(
-                                route == d.route, { goTop(d) }, { Icon(d.icon, contentDescription = null) },
+                                selected(d), { goTop(d) }, { Icon(d.icon, contentDescription = null) },
                                 label = { Text(stringResource(d.label), maxLines = 1) },
                             )
                         }
@@ -137,12 +158,17 @@ fun TonmeisterRoot() = TonmeisterTheme {
                 }
             },
         ) { padding ->
-            NavHost(nav, TopDestination.HOME.route, Modifier.padding(padding).consumeWindowInsets(padding)) {
-                composable(TopDestination.HOME.route) { HomeScreen(app, access, { menu = it }) }
-                composable(TopDestination.LIBRARY.route) { LibraryScreen(app, access, ::open, { menu = it }) }
-                composable(TopDestination.SEARCH.route) { SearchScreen(app, ::open, { menu = it }) }
+            NavHost(
+                nav, TopDestination.HOME.route, Modifier.padding(padding).consumeWindowInsets(padding),
+                enterTransition = { Motion.enter(this, pop = false) }, exitTransition = { Motion.exit(this, pop = false) },
+                popEnterTransition = { Motion.enter(this, pop = true) }, popExitTransition = { Motion.exit(this, pop = true) },
+            ) {
+                composable(TopDestination.HOME.route) { WithSearch(search) { HomeScreen(app, access, { menu = it }) } }
+                composable(TopDestination.LIBRARY.route) { WithSearch(search) { LibraryScreen(app, access, ::open, { menu = it }) } }
+                composable(SEARCH) { SearchScreen(app, { nav.popBackStack() }, ::open, { menu = it }) }
                 composable(TopDestination.AUDIO_LAB.route) { AudioLabScreen() }
-                composable(TopDestination.SETTINGS.route) { SettingsScreen(app, access) }
+                composable(TopDestination.SETTINGS.route) { SettingsScreen(app, access, { nav.navigate(FOLDERS) }) }
+                composable(FOLDERS) { FoldersScreen(access, { nav.popBackStack() }) }
                 composable("detail/{kind}/{arg}") { DetailScreen(app, { nav.popBackStack() }, ::open, { menu = it }) }
                 composable(PLAYER) {
                     NowPlayingScreen(app, { nav.popBackStack() }, { nav.navigate(QUEUE) }, { goTop(TopDestination.AUDIO_LAB) }, { menu = it }) {
@@ -156,10 +182,20 @@ fun TonmeisterRoot() = TonmeisterTheme {
         }
     }
     menu?.let { t ->
-        TrackSheet(app, t, { menu = null }, { open(DetailKind.ALBUM, it.toString()) }, { open(DetailKind.ARTIST, it.toString()) }) {
+        TrackSheet(app, t, { menu = null }, { open(GroupKind.ALBUM, it.toString()) }, { open(GroupKind.ARTIST, it.toString()) }) {
             SheetAction(Icons.Outlined.Edit, stringResource(R.string.edit_action)) { menu = null; nav.navigate("edit/${t.id}") }
         }
     }
+}
+
+/** Búsqueda flotante de Inicio y Biblioteca. Las listas dejan [SearchClearance] al final para no quedar tapadas. */
+@Composable
+private fun WithSearch(onSearch: () -> Unit, content: @Composable () -> Unit) = Box(Modifier.fillMaxSize()) {
+    content()
+    FloatingActionButton(
+        onSearch, Modifier.align(Alignment.BottomEnd).padding(16.dp), shape = CircleShape,
+        containerColor = TmColors.Brass, contentColor = TmColors.Black,
+    ) { Icon(Icons.Outlined.Search, stringResource(R.string.nav_search)) }
 }
 
 @Composable

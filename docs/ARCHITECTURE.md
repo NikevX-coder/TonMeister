@@ -20,9 +20,9 @@ graph TD
 
 | Módulo | Tipo | Responsabilidad |
 |---|---|---|
-| `:domain` | JVM | Modelos, contratos, coincidencia de metadatos, LRC, duplicados, registro de escuchas |
+| `:domain` | JVM | Modelos, contratos, coincidencia de metadatos, LRC, duplicados, registro de escuchas, filtro de carpetas, versiones |
 | `:dsp` | JVM | Filtros, dinámica y motor de procesamiento; sin Android |
-| `:integrations` | JVM | Clientes HTTP de los proveedores, límites y errores |
+| `:integrations` | JVM | Clientes HTTP de los proveedores y de GitHub, límites y errores |
 | `:data` | Android | Room, DataStore, escáner, portadas, repositorios |
 | `:playback` | Android | Servicio Media3, sesión multimedia, salida de audio con DSP |
 | `:ui` | Android | Pantallas Compose y ViewModels |
@@ -35,6 +35,11 @@ graph TD
 - **`:dsp` e `:integrations` son JVM puros:** sus pruebas corren sin dispositivo.
 - **Media3 `UnstableApi`** se usa solo en `:playback`, con versión fijada. Actualizar Media3 exige repetir `FormatTest`.
 - **Inyección con Hilt;** estado con `StateFlow`.
+
+## Navegación
+
+- **Barra:** Inicio, Biblioteca, lo que suena, Audio Lab y Ajustes. En horizontal, los mismos elementos en un lateral.
+- **Transiciones** (`Motion.kt`): entre secciones, hacia el lado que ocupan; los detalles entran por la derecha; el reproductor, desde abajo.
 
 ## Flujo de reproducción
 

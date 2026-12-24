@@ -3,5 +3,6 @@
     <style name="Theme.Tonmeister" parent="android:Theme.Material.NoActionBar">
         <item name="android:windowBackground">@color/tm_black</item>
         <item name="android:windowSplashScreenBackground">@color/tm_black</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@drawable/ic_launcher_foreground</item>
     </style>
 </resources>

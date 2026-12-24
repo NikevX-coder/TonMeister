@@ -40,7 +40,9 @@ import com.tonmeister.ui.LibraryViewModel
 import com.tonmeister.ui.R
 import com.tonmeister.ui.common.Artwork
 import com.tonmeister.ui.common.EmptyState
+import com.tonmeister.ui.common.SearchClearance
 import com.tonmeister.ui.common.SectionTitle
+import com.tonmeister.ui.common.Wordmark
 import com.tonmeister.ui.theme.TmColors
 
 /** Permiso de lectura de audio y cómo pedirlo. */
@@ -52,15 +54,9 @@ fun HomeScreen(app: AppViewModel, access: MusicAccess, onTrackMenu: (Track) -> U
     val added by vm.recentlyAdded.collectAsStateWithLifecycle()
     val most by vm.mostPlayed.collectAsStateWithLifecycle()
     val scan by app.scan.collectAsStateWithLifecycle()
-    LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 24.dp)) {
+    LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = SearchClearance)) {
         item {
-            Column(Modifier.padding(start = 16.dp, top = 28.dp, bottom = 16.dp)) {
-                Text(
-                    stringResource(R.string.brand), Modifier.semantics { heading() },
-                    style = MaterialTheme.typography.displaySmall.copy(letterSpacing = 5.sp, fontSize = 27.sp),
-                )
-                Text(stringResource(R.string.tagline), style = MaterialTheme.typography.bodySmall, color = TmColors.Brass)
-            }
+            Wordmark(Modifier.padding(start = 16.dp, end = 16.dp, top = 24.dp, bottom = 16.dp))
         }
         item { ScanBanner(scan) }
         when {

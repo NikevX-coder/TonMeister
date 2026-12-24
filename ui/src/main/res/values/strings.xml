@@ -240,4 +240,39 @@
     <string name="set_audiodb_key_remove">Eliminar clave</string>
     <string name="set_clear_cache">Vaciar caché de consultas</string>
     <string name="artist_photo">Buscar foto del artista en TheAudioDB</string>
+
+    <string name="nothing_playing">Nada en reproducción</string>
+    <string name="now_playing_title">Reproduciendo: %s</string>
+
+    <string name="image_change">Cambiar imagen</string>
+    <string name="image_choose">Elegir imagen</string>
+    <string name="image_reset">Usar la portada predeterminada</string>
+
+    <string name="folders_title">Carpetas de la biblioteca</string>
+    <string name="folders_all">Todas las carpetas del dispositivo</string>
+    <string name="folders_selected">Solo las carpetas que elija</string>
+    <plurals name="folders_only"><item quantity="one">Solo %d carpeta elegida</item><item quantity="other">Solo %d carpetas elegidas</item></plurals>
+    <string name="folders_pick">Elige al menos una carpeta. Mientras tanto se muestran todas.</string>
+    <string name="folders_note">Elegir una carpeta incluye sus subcarpetas. Lo que quede fuera solo se oculta: no se borra ningún archivo y se conservan favoritos, listas e historial. Las carpetas añadidas con «Añadir carpeta» siempre se incluyen.</string>
+    <string name="folders_internal">Almacenamiento interno</string>
+    <string name="folders_expand">Desplegar</string>
+    <string name="folders_collapse">Plegar</string>
+
+    <string name="update_group">Actualizaciones</string>
+    <string name="update_check">Buscar actualizaciones</string>
+    <string name="update_desc">Consulta en GitHub las versiones publicadas. Solo se conecta cuando lo pulsas.</string>
+    <string name="update_checking">Consultando GitHub</string>
+    <string name="update_none">Tienes la versión más reciente</string>
+    <string name="update_no_releases">No hay versiones disponibles: el repositorio es privado o aún no publicó ninguna</string>
+    <string name="update_available">Versión %1$s disponible. Tienes la %2$s.</string>
+    <string name="update_download">Descargar (%s)</string>
+    <string name="update_notes">Ver en GitHub</string>
+    <string name="update_install_hint">Se descarga con el navegador. Ábrela al terminar para instalarla sin perder tus datos.</string>
+    <string name="no_browser">No hay ningún navegador para abrir el enlace</string>
+
+    <string name="about_version">Versión %s</string>
+    <string name="about_developer">Desarrollado por BlackNoise. Inc</string>
+    <string name="about_github">Repositorio en GitHub</string>
+    <string name="about_releases">Versiones publicadas</string>
+    <string name="about_issues">Informar de un problema</string>
 </resources>

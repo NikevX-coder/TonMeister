@@ -12,7 +12,9 @@ import com.tonmeister.domain.metadata.CoverProvider
 import com.tonmeister.domain.metadata.MetadataProvider
 import com.tonmeister.domain.metadata.MetadataRepository
 import com.tonmeister.domain.metadata.OnlineSettingsRepository
+import com.tonmeister.domain.update.ReleaseSource
 import com.tonmeister.integrations.ApiClient
+import com.tonmeister.integrations.GitHubReleases
 import com.tonmeister.integrations.CoverArtArchiveProvider
 import com.tonmeister.integrations.LrclibProvider
 import com.tonmeister.integrations.MusicBrainzProvider
@@ -47,6 +49,7 @@ interface OnlineModule {
 
         @Provides @Singleton fun musicBrainz(api: ApiClient): MetadataProvider = MusicBrainzProvider(api)
         @Provides @Singleton fun covers(api: ApiClient): CoverProvider = CoverArtArchiveProvider(api)
+        @Provides @Singleton fun releases(api: ApiClient, @Named("repository") repository: String): ReleaseSource = GitHubReleases(api, repository)
         @Provides @Singleton fun lrclib(api: ApiClient): LyricsProvider = LrclibProvider(api)
         @Provides @Singleton
         fun audioDb(api: ApiClient, settings: OnlineSettingsRepositoryImpl): ArtistImageProvider = TheAudioDbProvider(api, settings::audioDbKey)

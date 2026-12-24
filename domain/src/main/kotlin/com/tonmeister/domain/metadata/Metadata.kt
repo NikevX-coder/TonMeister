@@ -1,5 +1,6 @@
 package com.tonmeister.domain.metadata
 
+import com.tonmeister.domain.model.GroupKind
 import com.tonmeister.domain.model.Track
 import kotlinx.coroutines.flow.Flow
 
@@ -84,6 +85,11 @@ interface MetadataRepository {
     suspend fun fetchCover(trackId: Long, releaseId: String): Remote<Unit>
     /** Falso si los datos no son una imagen válida. */
     suspend fun setCover(trackId: Long, image: ByteArray): Boolean
+
+    /** [key] es el id, o el nombre en géneros y carpetas. */
+    fun hasGroupImage(kind: GroupKind, key: String): Flow<Boolean>
+    /** Null recupera la imagen predeterminada. Falso si los datos no son una imagen válida. */
+    suspend fun setGroupImage(kind: GroupKind, key: String, image: ByteArray?): Boolean
     suspend fun fetchArtistImage(artistId: Long, name: String): Remote<Unit>
 }
 

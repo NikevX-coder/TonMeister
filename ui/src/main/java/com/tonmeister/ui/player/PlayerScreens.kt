@@ -1,6 +1,7 @@
 package com.tonmeister.ui.player
 
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
@@ -25,6 +26,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -61,8 +63,12 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
@@ -99,8 +105,7 @@ fun MiniPlayer(app: AppViewModel, onOpen: () -> Unit) {
             Modifier.fillMaxWidth().clickable(onClickLabel = label, onClick = onOpen).padding(start = 12.dp, top = 8.dp, bottom = 8.dp, end = 4.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Artwork(current.artworkUri, Modifier.size(44.dp))
-            Column(Modifier.weight(1f).padding(horizontal = 12.dp)) {
+            Column(Modifier.weight(1f).padding(horizontal = 4.dp)) {
                 Text(current.title, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 Text(
                     current.artist ?: stringResource(R.string.unknown_artist), maxLines = 1, overflow = TextOverflow.Ellipsis,
@@ -111,6 +116,30 @@ fun MiniPlayer(app: AppViewModel, onOpen: () -> Unit) {
                 Icon(if (state.isPlaying) Icons.Filled.Pause else Icons.Filled.PlayArrow, stringResource(if (state.isPlaying) R.string.pause else R.string.play))
             }
             IconButton(app.player::next, enabled = state.hasNext) { Icon(Icons.Filled.SkipNext, stringResource(R.string.next)) }
+        }
+    }
+}
+
+/** Centro de la barra: portada de lo que suena, con su avance alrededor. */
+@Composable
+fun NowPlayingButton(app: AppViewModel, selected: Boolean, modifier: Modifier = Modifier, onClick: () -> Unit) {
+    val state by app.player.state.collectAsStateWithLifecycle()
+    val position by app.player.positionMs.collectAsStateWithLifecycle(0L)
+    val current = state.current
+    val description = if (current == null) stringResource(R.string.nothing_playing) else stringResource(R.string.now_playing_title, current.title)
+    val scale by animateFloatAsState(if (state.isPlaying) 1f else 0.9f, label = "now_playing")
+    Box(
+        modifier.size(60.dp).graphicsLayer { scaleX = scale; scaleY = scale }.clip(CircleShape).background(TmColors.Graphite)
+            .selectable(selected, role = Role.Tab, onClick = onClick).testTag("now_playing_button").semantics { contentDescription = description },
+        Alignment.Center,
+    ) {
+        if (current == null) Icon(painterResource(R.drawable.tm_monochrome), null, Modifier.size(30.dp), tint = TmColors.Silver)
+        else {
+            Artwork(current.artworkUri, Modifier.size(50.dp).clip(CircleShape))
+            CircularProgressIndicator(
+                { if (state.durationMs > 0) (position.toFloat() / state.durationMs).coerceIn(0f, 1f) else 0f },
+                Modifier.fillMaxSize(), color = TmColors.Brass, strokeWidth = 3.dp, trackColor = TmColors.GraphiteHigh, gapSize = 0.dp,
+            )
         }
     }
 }

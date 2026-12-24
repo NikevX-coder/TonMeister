@@ -12,6 +12,7 @@ import androidx.compose.material.icons.outlined.Cloud
 import androidx.compose.material.icons.outlined.CreateNewFolder
 import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material.icons.outlined.Folder
+import androidx.compose.material.icons.outlined.FolderSpecial
 import androidx.compose.material.icons.outlined.History
 import androidx.compose.material.icons.outlined.Key
 import androidx.compose.material.icons.outlined.Refresh
@@ -31,6 +32,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -39,12 +41,14 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
+import com.tonmeister.domain.library.FolderFilter
 import com.tonmeister.domain.library.LibraryRepository
 import com.tonmeister.domain.library.LibraryScanner
 import com.tonmeister.domain.library.ScanState
 import com.tonmeister.domain.metadata.OnlineSettings
 import com.tonmeister.domain.metadata.OnlineSettingsRepository
 import com.tonmeister.domain.metadata.Provider
+import com.tonmeister.domain.update.ReleaseSource
 import com.tonmeister.ui.AppViewModel
 import com.tonmeister.ui.R
 import com.tonmeister.ui.common.ConfirmDialog
@@ -56,6 +60,7 @@ import com.tonmeister.ui.library.ScanBanner
 import com.tonmeister.ui.theme.TmColors
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
@@ -63,7 +68,17 @@ import kotlinx.coroutines.launch
 @HiltViewModel
 class SettingsViewModel @Inject constructor(
     private val library: LibraryRepository, private val scanner: LibraryScanner, private val online: OnlineSettingsRepository,
+    private val releases: ReleaseSource,
 ) : ViewModel() {
+    val repositoryUrl = releases.repositoryUrl
+    val filter = scanner.folderFilter.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), FolderFilter())
+    val update = MutableStateFlow<UpdateState>(UpdateState.Idle)
+
+    fun checkUpdate(installed: String) = viewModelScope.launch {
+        update.value = UpdateState.Checking
+        update.value = UpdateState.of(releases.releases(), installed)
+    }
+
     val onlineSettings = online.settings.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), OnlineSettings())
     fun setEnabled(p: Provider, on: Boolean) = viewModelScope.launch { online.setEnabled(p, on) }
     fun setKey(key: String?) = viewModelScope.launch { online.setAudioDbKey(key) }
@@ -74,7 +89,7 @@ class SettingsViewModel @Inject constructor(
 }
 
 @Composable
-fun SettingsScreen(app: AppViewModel, access: MusicAccess, vm: SettingsViewModel = hiltViewModel()) {
+fun SettingsScreen(app: AppViewModel, access: MusicAccess, onFolders: () -> Unit, vm: SettingsViewModel = hiltViewModel()) {
     val scan by app.scan.collectAsStateWithLifecycle()
     val folders by vm.folders.collectAsStateWithLifecycle()
     var enterKey by remember { mutableStateOf(false) }
@@ -87,6 +102,12 @@ fun SettingsScreen(app: AppViewModel, access: MusicAccess, vm: SettingsViewModel
         ScanResult(scan)
         Item(Icons.Outlined.Refresh, stringResource(R.string.set_rescan), stringResource(R.string.set_rescan_desc)) { app.rescan() }
         Item(Icons.Outlined.RestartAlt, stringResource(R.string.set_full_rescan), stringResource(R.string.set_full_rescan_desc)) { app.rescan(full = true) }
+        val filter by vm.filter.collectAsStateWithLifecycle()
+        Item(
+            Icons.Outlined.FolderSpecial, stringResource(R.string.folders_title),
+            if (filter.active) pluralStringResource(R.plurals.folders_only, filter.selected.size, filter.selected.size) else stringResource(R.string.folders_all),
+            onClick = onFolders,
+        )
         Group(R.string.set_folders)
         folders.forEach { f ->
             Item(Icons.Outlined.Folder, f.name, if (f.accessible) null else stringResource(R.string.set_folder_lost), trailing = {
@@ -111,10 +132,7 @@ fun SettingsScreen(app: AppViewModel, access: MusicAccess, vm: SettingsViewModel
         Group(R.string.set_privacy)
         Item(Icons.Outlined.CleaningServices, stringResource(R.string.set_clear_cache)) { vm.clearCache() }
         Item(Icons.Outlined.History, stringResource(R.string.set_clear_history)) { confirmHistory = true }
-        Group(R.string.set_about)
-        val context = LocalContext.current
-        val version = remember { context.packageManager.getPackageInfo(context.packageName, 0).versionName.orEmpty() }
-        Item(null, "Tonmeister $version", stringResource(R.string.tagline))
+        AboutSection(vm)
     }
     if (enterKey) NameDialog(stringResource(R.string.set_audiodb_key), stringResource(R.string.set_audiodb_key), onDismiss = { enterKey = false }) { vm.setKey(it); enterKey = false }
     if (confirmHistory) ConfirmDialog(stringResource(R.string.set_clear_history_confirm), stringResource(R.string.delete), { confirmHistory = false }) { vm.clearHistory() }

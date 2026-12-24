@@ -1,6 +1,7 @@
 # Informe de pruebas
 
-- **Fecha:** 2026-12-23
+- **Versión:** 0.2.0
+- **Fecha:** 2026-12-24. Las pruebas automáticas se repitieron todas; las revisiones manuales conservan su fecha original
 - **Dispositivo:** emulador `sdk_gphone64_x86_64`, Android 16 (API 36). **No se probó en ningún teléfono real.**
 - **Audio de prueba:** archivos sintéticos generados por `tools/generate_test_audio.py`. No se usó música del usuario.
 
@@ -8,13 +9,13 @@
 
 | Conjunto | Ejecutadas | Correctas | Fallidas | Omitidas |
 |---|---|---|---|---|
-| Unitarias `:domain` | 12 | 12 | 0 | 0 |
+| Unitarias `:domain` | 18 | 18 | 0 | 0 |
 | Unitarias `:dsp` | 17 | 17 | 0 | 0 |
-| Unitarias `:integrations` (servidor simulado) | 11 | 11 | 0 | 0 |
-| Instrumentadas `:data` | 14 | 14 | 0 | 0 |
+| Unitarias `:integrations` (servidor simulado) | 12 | 12 | 0 | 0 |
+| Instrumentadas `:data` | 16 | 16 | 0 | 0 |
 | Instrumentadas `:playback` | 38 | 17 | 0 | 21 |
-| Instrumentadas `:app` | 17 | 17 | 0 | 0 |
-| Servicios reales (`LiveProvidersTest`) | 2 | 1 | **1** | 0 |
+| Instrumentadas `:app` | 20 | 20 | 0 | 0 |
+| Servicios reales (`LiveProvidersTest`, 2026-12-23) | 2 | 1 | **1** | 0 |
 | Lint | — | 0 errores | — | 20 avisos |
 
 - **Omitidas:** 20 combinan una prueba con un formato al que no se aplica. La otra es ALAC, sin decodificador en el emulador.
@@ -52,7 +53,9 @@
 | Escaneo inicial, incremental y borrados | Conserva favoritos e historial | `ScannerTest` | 2026-12-23 | | Correcta |
 | Permiso revocado | La biblioteca no se borra y se avisa | `ScannerTest`, revisión manual | 2026-12-23 | | Correcta |
 | Carpeta elegida | Añade un archivo invisible para MediaStore y lo reproduce | Revisión manual | 2026-12-23 | | Correcta |
-| Migraciones 1 → 3 | Conservan los datos | `MigrationTest` | 2026-12-23 | | Correcta |
+| Migraciones 1 → 4 | Conservan los datos | `MigrationTest` | 2026-12-24 | También al instalar 0.2.0 sobre 0.1.0 | Correcta |
+| Solo carpetas elegidas | Oculta el resto y lo recupera con sus favoritos | `ScannerTest`, `InterfaceTest`, `LibraryAndUpdatesTest` | 2026-12-24 | | Correcta |
+| Imagen de grupos | Portada por defecto, cambio y restauración | `ScannerTest`; cambio con el selector de fotos, manual | 2026-12-24 | Manual solo en un álbum | Correcta |
 | Recuperación de la cola | Se restaura | `RepositoriesTest`, revisión manual | 2026-12-23 | | Correcta |
 
 ## Servicios externos
@@ -66,6 +69,8 @@
 | MusicBrainz real | Correcta 2 veces; otras, 503 | `LiveProvidersTest` | 2026-12-23 | Depende de la carga del servicio | Parcial |
 | Cover Art Archive real | Conexión rechazada | `LiveProvidersTest` | 2026-12-23 | Un filtro de la red intercepta `archive.org` | **Fallida por la red** |
 | TheAudioDB real | Respuesta válida | Consulta directa | 2026-12-23 | No probada desde la app | Parcial |
+| Buscar actualizaciones | Detecta la versión nueva, y descarta borradores y enlaces ajenos | `ProvidersTest`, revisión manual con un repositorio público de ejemplo | 2026-12-24 | Con el repositorio propio, privado, responde «No hay versiones disponibles» | Parcial |
+| Descargar e instalar una actualización | — | — | — | Requiere versiones públicas | **No verificada** |
 | Aplicar desde la app un resultado real | — | — | — | Solo con datos simulados | **No verificada** |
 
 ## Interfaz
@@ -74,6 +79,9 @@
 |---|---|---|---|---|---|
 | Navegación, mini reproductor, reproductor y rotación | Según lo esperado | `InterfaceTest` | 2026-12-23 | | Correcta |
 | Letra, ecualizador, listas, búsqueda y edición | Según lo esperado | `InterfaceTest` | 2026-12-23 | | Correcta |
+| Botón central, búsqueda flotante, carpetas y Acerca de | Según lo esperado | `InterfaceTest` | 2026-12-24 | | Correcta |
+| Transiciones | Sección y reproductor | Revisión manual a cámara lenta | 2026-12-24 | La fluidez en un teléfono no se midió | Parcial |
+| Icono, arranque, notificación y logotipo | Coinciden con los SVG | Revisión manual | 2026-12-24 | El logotipo usa la letra del sistema, no Montserrat | Correcta |
 | Estados vacíos y errores | Se muestran | `InterfaceTest` | 2026-12-23 | | Correcta |
 | Lector de pantalla y tabletas | — | — | — | | **No verificada** |
 
@@ -81,8 +89,8 @@
 
 | Prueba | Resultado | Evidencia | Fecha | Observaciones | Estado |
 |---|---|---|---|---|---|
-| Debug | Se instala y abre | `adb install` | 2026-12-23 | | Correcta |
-| Release | Se instala, abre y reproduce | Copia firmada con la clave de depuración | 2026-12-23 | El APK entregado no está firmado | Correcta |
+| Debug | Se instala sobre la 0.1.0 y abre | `adb install -r` | 2026-12-24 | | Correcta |
+| Release | Se instala, abre y reproduce | Copia firmada con la clave de depuración | 2026-12-24 | El APK entregado no está firmado | Correcta |
 
 ## Fallos encontrados y resueltos
 

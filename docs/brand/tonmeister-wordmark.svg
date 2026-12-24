@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="620" viewBox="0 0 1600 620">
+  <defs>
+    <linearGradient id="silver" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#77797A"/><stop offset=".25" stop-color="#F4F3EE"/><stop offset=".55" stop-color="#AEB1B2"/><stop offset=".8" stop-color="#F8F7F1"/><stop offset="1" stop-color="#686B6D"/>
+    </linearGradient>
+    <linearGradient id="gold" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#6F4A1E"/><stop offset=".5" stop-color="#E4BD78"/><stop offset="1" stop-color="#8A602B"/>
+    </linearGradient>
+  </defs>
+  <g transform="translate(70 90)" fill="url(#silver)" stroke="url(#gold)" stroke-width="2">
+    <rect x="0" y="230" width="42" height="130" rx="7"/>
+    <rect x="62" y="185" width="42" height="175" rx="7"/>
+    <rect x="124" y="135" width="42" height="225" rx="7"/>
+    <rect x="186" y="75" width="42" height="285" rx="7"/>
+    <rect x="248" y="0" width="42" height="360" rx="7"/>
+    <rect x="310" y="75" width="42" height="285" rx="7"/>
+    <rect x="372" y="135" width="42" height="225" rx="7"/>
+    <rect x="434" y="185" width="42" height="175" rx="7"/>
+    <rect x="496" y="230" width="42" height="130" rx="7"/>
+  </g>
+  <path d="M70 480H610" stroke="url(#gold)" stroke-width="4"/>
+  <text x="680" y="330" fill="url(#silver)" font-family="Montserrat, Avenir Next, Arial, sans-serif" font-size="112" font-weight="500" letter-spacing="17">TONMEISTER</text>
+  <path d="M685 390H1510" stroke="url(#gold)" stroke-width="2"/>
+  <text x="690" y="455" fill="#B9B9B5" font-family="Montserrat, Avenir Next, Arial, sans-serif" font-size="28" font-weight="400" letter-spacing="8">HIGH FIDELITY MUSIC EXPERIENCE</text>
+</svg>

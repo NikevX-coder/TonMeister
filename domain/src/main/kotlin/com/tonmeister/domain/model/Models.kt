@@ -43,12 +43,15 @@ data class Album(
     val artworkPath: String?,
 )
 
-data class Playlist(val id: Long, val name: String, val trackCount: Int)
+data class Playlist(val id: Long, val name: String, val trackCount: Int, val artworkPath: String?)
 
 /** Entrada concreta de una lista: una misma pista puede aparecer más de una vez. */
 data class PlaylistEntry(val entryId: Long, val track: Track)
 
-data class NamedGroup(val name: String, val trackCount: Int)
+data class NamedGroup(val name: String, val trackCount: Int, val artworkPath: String?)
+
+/** Agrupaciones que tienen pantalla propia e imagen personalizable. */
+enum class GroupKind { ALBUM, ARTIST, GENRE, FOLDER, PLAYLIST }
 
 enum class DuplicateReason { SAME_FILE_CONTENT, SAME_RECORDING }
 

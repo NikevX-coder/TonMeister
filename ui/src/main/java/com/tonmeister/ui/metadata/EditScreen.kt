@@ -56,19 +56,17 @@ import com.tonmeister.ui.common.ScreenHeader
 import com.tonmeister.ui.common.SectionTitle
 import com.tonmeister.ui.common.describe
 import com.tonmeister.ui.common.formatDuration
+import com.tonmeister.ui.common.readImage
 import com.tonmeister.ui.theme.TechnicalText
 import com.tonmeister.ui.theme.TmColors
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
-import java.io.IOException
 import javax.inject.Inject
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 
 @Composable
 fun remoteMessage(reason: Remote.Reason): String = stringResource(
@@ -127,21 +125,9 @@ class EditViewModel @Inject constructor(
 
     fun setCover(uri: Uri) {
         viewModelScope.launch {
-            val bytes = withContext(Dispatchers.IO) {
-                try {
-                    context.contentResolver.openInputStream(uri)?.use { it.readNBytes(MAX_IMAGE + 1) }?.takeIf { it.size <= MAX_IMAGE }
-                } catch (_: IOException) {
-                    null
-                } catch (_: SecurityException) {
-                    null
-                }
-            }
+            val bytes = readImage(context, uri)
             _imageError.value = bytes == null || !repository.setCover(id, bytes)
         }
-    }
-
-    private companion object {
-        const val MAX_IMAGE = 25 * 1024 * 1024
     }
 }
 

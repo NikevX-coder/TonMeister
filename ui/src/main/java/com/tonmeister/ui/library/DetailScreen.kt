@@ -1,5 +1,7 @@
 package com.tonmeister.ui.library
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -9,6 +11,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.PlaylistAdd
 import androidx.compose.material.icons.outlined.AddAPhoto
@@ -16,7 +19,7 @@ import androidx.compose.material.icons.outlined.ArrowDownward
 import androidx.compose.material.icons.outlined.ArrowUpward
 import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material.icons.outlined.Edit
-import androidx.compose.material.icons.outlined.Person
+import androidx.compose.material.icons.outlined.PhotoCamera
 import androidx.compose.material.icons.outlined.RemoveCircleOutline
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
@@ -35,14 +38,16 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.tonmeister.domain.metadata.Remote
+import com.tonmeister.domain.model.GroupKind
 import com.tonmeister.domain.model.Track
 import com.tonmeister.ui.AppViewModel
-import com.tonmeister.ui.DetailKind
 import com.tonmeister.ui.DetailViewModel
 import com.tonmeister.ui.R
 import com.tonmeister.ui.common.Artwork
 import com.tonmeister.ui.common.ConfirmDialog
 import com.tonmeister.ui.common.EmptyState
+import com.tonmeister.ui.common.GroupImageSheet
+import com.tonmeister.ui.common.GroupImageTarget
 import com.tonmeister.ui.common.NameDialog
 import com.tonmeister.ui.common.PlaylistPicker
 import com.tonmeister.ui.common.ScreenHeader
@@ -50,6 +55,7 @@ import com.tonmeister.ui.common.SheetAction
 import com.tonmeister.ui.common.TrackRow
 import com.tonmeister.ui.common.TrackSheet
 import com.tonmeister.ui.common.formatDuration
+import com.tonmeister.ui.common.rememberGroupImageTarget
 import com.tonmeister.ui.metadata.remoteMessage
 import com.tonmeister.ui.theme.TmColors
 
@@ -59,7 +65,7 @@ private enum class DetailDialog { RENAME, DELETE, ADD }
 fun DetailScreen(
     app: AppViewModel,
     onBack: () -> Unit,
-    onOpen: (DetailKind, String) -> Unit,
+    onOpen: (GroupKind, String) -> Unit,
     onTrackMenu: (Track) -> Unit,
     vm: DetailViewModel = hiltViewModel(),
 ) {
@@ -69,6 +75,7 @@ fun DetailScreen(
     val photo by vm.photoResult.collectAsStateWithLifecycle()
     var dialog by remember { mutableStateOf<DetailDialog?>(null) }
     var entryMenu by remember { mutableStateOf<Int?>(null) }
+    var image by rememberGroupImageTarget()
     val c = content
     if (c == null) {
         Box(Modifier.fillMaxSize(), Alignment.Center) { CircularProgressIndicator() }
@@ -77,7 +84,7 @@ fun DetailScreen(
     LazyColumn(Modifier.fillMaxSize()) {
         item {
             ScreenHeader(c.title, onBack) {
-                if (vm.kind == DetailKind.PLAYLIST) {
+                if (vm.kind == GroupKind.PLAYLIST) {
                     IconButton({ dialog = DetailDialog.RENAME }) { Icon(Icons.Outlined.Edit, stringResource(R.string.playlist_rename)) }
                     IconButton({ dialog = DetailDialog.DELETE }) { Icon(Icons.Outlined.Delete, stringResource(R.string.playlist_delete)) }
                 } else {
@@ -88,8 +95,12 @@ fun DetailScreen(
         }
         item {
             Row(Modifier.fillMaxWidth().padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
-                if (vm.kind == DetailKind.ALBUM || vm.kind == DetailKind.ARTIST || vm.kind == DetailKind.PLAYLIST) {
-                    if (vm.kind == DetailKind.ARTIST) Artwork(c.artwork, Modifier.size(132.dp), Icons.Outlined.Person) else Artwork(c.artwork, Modifier.size(132.dp))
+                Box(Modifier.size(132.dp).clickable(onClickLabel = stringResource(R.string.image_change)) { image = GroupImageTarget(vm.kind, vm.arg, c.title) }) {
+                    Artwork(c.artwork, Modifier.fillMaxSize(), groupIcon(vm.kind))
+                    Icon(
+                        Icons.Outlined.PhotoCamera, stringResource(R.string.image_change), tint = TmColors.White,
+                        modifier = Modifier.align(Alignment.BottomEnd).padding(6.dp).background(TmColors.Black.copy(alpha = 0.7f), CircleShape).padding(6.dp).size(18.dp),
+                    )
                 }
                 Column(Modifier.padding(start = 16.dp)) {
                     c.subtitle?.takeIf { it.isNotEmpty() }?.let { Text(it, style = MaterialTheme.typography.bodyLarge) }
@@ -110,12 +121,13 @@ fun DetailScreen(
     }
     entryMenu?.takeIf { it in c.tracks.indices }?.let { i ->
         val dismiss = { entryMenu = null }
-        TrackSheet(app, c.tracks[i], dismiss, { onOpen(DetailKind.ALBUM, it.toString()) }, { onOpen(DetailKind.ARTIST, it.toString()) }) {
+        TrackSheet(app, c.tracks[i], dismiss, { onOpen(GroupKind.ALBUM, it.toString()) }, { onOpen(GroupKind.ARTIST, it.toString()) }) {
             if (i > 0) SheetAction(Icons.Outlined.ArrowUpward, stringResource(R.string.move_up)) { vm.move(i, i - 1); dismiss() }
             if (i < c.tracks.lastIndex) SheetAction(Icons.Outlined.ArrowDownward, stringResource(R.string.move_down)) { vm.move(i, i + 1); dismiss() }
             SheetAction(Icons.Outlined.RemoveCircleOutline, stringResource(R.string.playlist_remove)) { vm.removeEntry(c.entryIds!![i]); dismiss() }
         }
     }
+    image?.let { GroupImageSheet(it, { image = null }) }
     when (dialog) {
         DetailDialog.RENAME -> NameDialog(stringResource(R.string.playlist_rename), stringResource(R.string.playlist_name), c.title, { dialog = null }) {
             vm.rename(it)

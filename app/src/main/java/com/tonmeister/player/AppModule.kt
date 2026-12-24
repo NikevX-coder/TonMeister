@@ -13,4 +13,8 @@ object AppModule {
     @Provides
     @Named("userAgent")
     fun userAgent(): String = ApiClient.userAgent(BuildConfig.VERSION_NAME, BuildConfig.CONTACT)
+
+    @Provides
+    @Named("repository")
+    fun repository(): String = BuildConfig.REPOSITORY
 }

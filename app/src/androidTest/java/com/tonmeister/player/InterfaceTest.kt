@@ -4,8 +4,10 @@ import android.content.pm.ActivityInfo
 import android.view.WindowInsets
 import androidx.annotation.StringRes
 import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.ComposeTimeoutException
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
@@ -14,7 +16,11 @@ import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isNotSelected
+import androidx.compose.ui.test.isOn
 import androidx.compose.ui.test.isSelectable
+import androidx.compose.ui.test.isSelected
+import androidx.compose.ui.test.isToggleable
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.performClick
@@ -22,11 +28,12 @@ import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextReplacement
-import androidx.compose.ui.test.SemanticsMatcher
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.tonmeister.domain.audio.AudioMode
 import com.tonmeister.domain.audio.AudioSettings
+import com.tonmeister.domain.library.FolderFilter
 import com.tonmeister.player.TestLibrary.await
+import com.tonmeister.testing.TestMedia
 import com.tonmeister.ui.R
 import com.tonmeister.ui.nav.TopDestination
 import kotlinx.coroutines.flow.first
@@ -52,7 +59,8 @@ class InterfaceTest {
     private fun icon(@StringRes id: Int) = hasContentDescription(s(id))
     private fun go(d: TopDestination) = click(hasText(s(d.label)) and isSelectable())
     private fun search(text: String) {
-        go(TopDestination.SEARCH)
+        go(TopDestination.LIBRARY)
+        click(icon(R.string.nav_search))
         wait(hasSetTextAction())
         ui.onNode(hasSetTextAction()).performTextReplacement(text)
     }
@@ -84,10 +92,12 @@ class InterfaceTest {
 
     @Test fun navegacion_entre_secciones() {
         go(TopDestination.LIBRARY); wait(hasText(s(R.string.tab_tracks)))
-        go(TopDestination.SEARCH); wait(hasText(s(R.string.search_hint)))
+        click(icon(R.string.nav_search)); wait(hasText(s(R.string.search_hint)))
+        click(icon(R.string.back)); wait(icon(R.string.nav_search))
         go(TopDestination.AUDIO_LAB); wait(hasTestTag("audio_lab"))
         go(TopDestination.SETTINGS); wait(hasText(s(R.string.set_online)))
-        go(TopDestination.HOME); wait(hasText("High Fidelity Music Experience"))
+        go(TopDestination.HOME); wait(hasText("HIGH FIDELITY MUSIC EXPERIENCE")); wait(icon(R.string.nav_search))
+        ui.onNode(hasTestTag("now_playing_button") and icon(R.string.nothing_playing)).assertIsDisplayed()
         ui.onNode(hasTestTag("mini_player")).assertDoesNotExist()
     }
 
@@ -122,6 +132,60 @@ class InterfaceTest {
         click(hasText("Señales de prueba"))
         wait(icon(R.string.back))
         go(TopDestination.LIBRARY); wait(hasText(s(R.string.tab_albums)))
+    }
+
+    @Test fun el_boton_central_muestra_lo_que_suena() {
+        playLong()
+        val button = hasTestTag("now_playing_button") and hasContentDescription(s(R.string.now_playing_title, "Tono largo"))
+        click(button)
+        wait(hasTestTag("now_playing"))
+        wait(button and isSelected())
+        click(icon(R.string.back))
+        wait(button and isNotSelected())
+    }
+
+    @Test fun limitar_la_biblioteca_a_una_carpeta() {
+        val scanner = app.scanner()
+        val original = runBlocking { scanner.folderFilter.first() }
+        fun folders(done: (Set<String>) -> Boolean) = runBlocking {
+            kotlinx.coroutines.withTimeout(20_000) { app.library().tracks.first { list -> done(list.map { it.folder }.toSet()) } }
+        }
+        try {
+            runBlocking { scanner.setFolderFilter(FolderFilter()) }
+            // Otra carpeta con música, si el dispositivo la tiene. Las añadidas con el selector no cuentan: siempre se incluyen.
+            val outside = runBlocking { scanner.detectedFolders().keys }.filter { it.startsWith("primary/Music") && it != TestMedia.FOLDER }.toSet()
+            go(TopDestination.SETTINGS)
+            click(hasText(s(R.string.folders_title)))
+            click(hasText(s(R.string.folders_selected)))
+            wait(hasText(s(R.string.folders_pick)))
+            folders { it.containsAll(outside) }
+            click(hasText("Music") and hasClickAction())
+            val box = hasContentDescription("TonmeisterTest") and isToggleable()
+            wait(box)
+            ui.onNode(box).performScrollTo().performClick()
+            wait(box and isOn())
+            folders { TestMedia.FOLDER in it && it.none(outside::contains) }
+            click(hasText(s(R.string.folders_all)))
+            wait(hasText(s(R.string.folders_all)) and isSelected())
+            folders { it.containsAll(outside + TestMedia.FOLDER) }
+        } finally {
+            runBlocking { scanner.setFolderFilter(original) }
+        }
+    }
+
+    @Test fun cambiar_imagen_y_acerca_de() {
+        go(TopDestination.LIBRARY)
+        click(hasText(s(R.string.tab_albums)))
+        click(hasText("Señales de prueba"))
+        click(hasClickAction() and SemanticsMatcher("cambiar imagen") { it.config.getOrNull(SemanticsActions.OnClick)?.label == s(R.string.image_change) })
+        wait(hasText(s(R.string.image_choose)))
+        ui.onNode(hasText(s(R.string.image_reset))).assertDoesNotExist()
+        androidx.test.espresso.Espresso.pressBack()
+        go(TopDestination.SETTINGS)
+        wait(hasText(s(R.string.about_developer)))
+        ui.onNode(hasText(s(R.string.about_developer))).performScrollTo().assertIsDisplayed()
+        ui.onNode(hasText("github.com/", substring = true)).performScrollTo().assertIsDisplayed()
+        ui.onNode(hasText(s(R.string.update_check))).performScrollTo().assertIsDisplayed()
     }
 
     private fun hasAncestorTag(tag: String) = androidx.compose.ui.test.hasAnyAncestor(hasTestTag(tag)) or hasTestTag(tag)

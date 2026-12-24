@@ -68,6 +68,14 @@ keyPassword=...
 
 3. Ejecuta `assembleRelease` de nuevo: el APK saldrá firmado.
 
+## Publicar una versión
+
+1. Sube `versionCode` y `versionName` en `app/build.gradle.kts`.
+2. Compila y firma **siempre con la misma clave**. Con otra, Android no actualiza y hay que desinstalar.
+3. Crea en GitHub una versión con etiqueta `vX.Y.Z` y adjunta el APK. La app compara esa etiqueta con la instalada.
+
+La app consulta el repositorio de `tonmeister.repository`, que debe ser público para que encuentre las versiones.
+
 ## Problemas conocidos
 
 **«Unable to establish loopback connection».** Aparece si `TEMP` usa un nombre corto como `C3F3A~1.VEN`. Se evita en la sesión con:

@@ -43,5 +43,45 @@ object Migrations {
         }
     }
 
-    val all = arrayOf(V1_V2, V2_V3)
+    /** Imágenes de grupo. La vista cambia para que la portada elegida de un álbum llegue a sus pistas. */
+    val V3_V4 = object : Migration(3, 4) {
+        override fun migrate(db: SupportSQLiteDatabase) {
+            db.execSQL(
+                "CREATE TABLE IF NOT EXISTS `group_artworks` (`kind` TEXT NOT NULL, `groupKey` TEXT NOT NULL, `artworkId` INTEGER NOT NULL, " +
+                    "PRIMARY KEY(`kind`, `groupKey`), " +
+                    "FOREIGN KEY(`artworkId`) REFERENCES `artworks`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE )",
+            )
+            db.execSQL("CREATE INDEX IF NOT EXISTS `index_group_artworks_artworkId` ON `group_artworks` (`artworkId`)")
+            db.execSQL("DROP VIEW IF EXISTS `track_view`")
+            db.execSQL("CREATE VIEW `track_view` AS " + VIEW_V4.trim())
+        }
+    }
+
+    /** Copia congelada: no debe seguir los cambios futuros de [TrackView]. */
+    private const val VIEW_V4 = """
+    SELECT t.id, t.uri, t.folder, t.path,
+        COALESCE(o.title, t.title, t.fileName) AS title,
+        COALESCE(o.artist, t.artist) AS artist,
+        COALESCE(o.album, t.album) AS album,
+        COALESCE(o.albumArtist, t.albumArtist) AS albumArtist,
+        COALESCE(o.genre, t.genre) AS genre,
+        COALESCE(o.year, t.year) AS year,
+        t.trackNumber, t.discNumber, t.durationMs, t.container, t.codec, t.bitrate, t.sampleRate,
+        t.bitDepth, t.channels, t.sizeBytes, t.dateAdded, t.artistId, t.albumId,
+        COALESCE(oa.path, ga.path, ta.path, aa.path) AS artworkPath,
+        f.trackId IS NOT NULL AS favorite,
+        o.trackId IS NOT NULL AS hasOverride
+    FROM tracks t
+    LEFT JOIN metadata_overrides o ON o.trackId = t.id
+    LEFT JOIN favorites f ON f.trackId = t.id
+    LEFT JOIN albums al ON al.id = t.albumId
+    LEFT JOIN artworks oa ON oa.id = o.artworkId
+    LEFT JOIN artworks ta ON ta.id = t.artworkId
+    LEFT JOIN artworks aa ON aa.id = al.artworkId
+    LEFT JOIN group_artworks g ON g.kind = 'ALBUM' AND g.groupKey = CAST(t.albumId AS TEXT)
+    LEFT JOIN artworks ga ON ga.id = g.artworkId
+    WHERE t.available = 1
+    """
+
+    val all = arrayOf(V1_V2, V2_V3, V3_V4)
 }

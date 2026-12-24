@@ -12,6 +12,7 @@ import androidx.media3.common.Timeline
 import androidx.media3.common.Tracks
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.source.ShuffleOrder
+import androidx.media3.session.DefaultMediaNotificationProvider
 import androidx.media3.session.MediaSession
 import androidx.media3.session.MediaSession.MediaItemsWithStartPosition
 import androidx.media3.session.MediaSessionService
@@ -69,6 +70,7 @@ class PlaybackService : MediaSessionService() {
             .setCallback(SessionCallback())
             .apply { launchIntent()?.let(::setSessionActivity) }
             .build()
+        setMediaNotificationProvider(DefaultMediaNotificationProvider(this).apply { setSmallIcon(R.drawable.ic_playback_notification) })
         scope.launch { restoreQueue() }
     }
 

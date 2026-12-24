@@ -95,6 +95,27 @@ class ProvidersTest {
         assertEquals(Remote.Reason.RATE_LIMITED, (musicBrainz().search(query) as Remote.Failure).reason)
     }
 
+    @Test fun `GitHub solo ofrece versiones con APK del propio repositorio`() = runBlocking {
+        val source = GitHubReleases(api, "o/r", server.url("/"), RateLimiter(0))
+        fun release(tag: String, apk: String?, draft: Boolean = false) = """{"tag_name":"$tag","html_url":"https://github.com/o/r/releases/tag/$tag","body":null,"draft":$draft,
+            "prerelease":true,"assets":[{"name":"notas.txt","size":1,"browser_download_url":"https://github.com/o/r/x"}""" +
+            (apk?.let { """,{"name":"App.apk","size":9,"browser_download_url":"$it"}""" } ?: "") + "]}"
+        reply(200, listOf(
+            release("v0.2.0", "https://github.com/o/r/releases/download/v0.2.0/App.apk"), release("v0.9.0", "https://example.org/App.apk"),
+            release("v0.8.0", null), release("v0.7.0", "https://github.com/o/r/a.apk", draft = true), release("nightly", "https://github.com/o/r/a.apk"),
+        ).joinToString(",", "[", "]"))
+        val r = (source.releases() as Remote.Success).value.single()
+        assertEquals("0.2.0" to 9L, r.version.toString() to r.sizeBytes)
+        assertEquals("/repos/o/r/releases?per_page=20", server.takeRequest().target)
+        assertTrue(cache.entries.isEmpty())
+        reply(404)
+        assertEquals(Remote.NotFound, source.releases())
+        reply(403)
+        assertEquals(Remote.Failure(Remote.Reason.RATE_LIMITED), source.releases())
+        reply(200, "<html>")
+        assertEquals(Remote.Failure(Remote.Reason.INVALID_RESPONSE), source.releases())
+    }
+
     @Test fun `una espera breve se reintenta una sola vez`() = runBlocking {
         reply(503, "", "Retry-After" to "1")
         reply(200, recording)

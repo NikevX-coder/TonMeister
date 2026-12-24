@@ -15,15 +15,17 @@ import kotlinx.coroutines.flow.Flow
 
 private const val ALBUM_ORDER = "ORDER BY COALESCE(discNumber, 1), COALESCE(trackNumber, 9999), title COLLATE NOCASE"
 private const val ARTIST_SELECT = """
-    SELECT a.id, a.name, COUNT(t.id) AS trackCount, COUNT(DISTINCT t.albumId) AS albumCount, w.path AS imagePath
-    FROM artists a JOIN tracks t ON t.artistId = a.id AND t.available = 1
-    LEFT JOIN artworks w ON w.id = a.artworkId"""
+    SELECT a.id, a.name, COUNT(t.id) AS trackCount, COUNT(DISTINCT t.albumId) AS albumCount, COALESCE(gw.path, w.path, MIN(t.artworkPath)) AS imagePath
+    FROM artists a JOIN track_view t ON t.artistId = a.id
+    LEFT JOIN artworks w ON w.id = a.artworkId
+    LEFT JOIN group_artworks g ON g.kind = 'ARTIST' AND g.groupKey = CAST(a.id AS TEXT) LEFT JOIN artworks gw ON gw.id = g.artworkId"""
 private const val ALBUM_SELECT = """
     SELECT a.id, a.title,
         COALESCE(a.albumArtist, CASE WHEN COUNT(DISTINCT t.artistId) = 1 THEN MIN(t.artist) END) AS artist,
-        MIN(t.year) AS year, COUNT(t.id) AS trackCount, w.path AS artworkPath
+        MIN(t.year) AS year, COUNT(t.id) AS trackCount, COALESCE(gw.path, w.path, MIN(t.artworkPath)) AS artworkPath
     FROM albums a JOIN track_view t ON t.albumId = a.id
-    LEFT JOIN artworks w ON w.id = a.artworkId"""
+    LEFT JOIN artworks w ON w.id = a.artworkId
+    LEFT JOIN group_artworks g ON g.kind = 'ALBUM' AND g.groupKey = CAST(a.id AS TEXT) LEFT JOIN artworks gw ON gw.id = g.artworkId"""
 
 @Dao
 interface LibraryDao {
@@ -60,10 +62,14 @@ interface LibraryDao {
     @Query("$ALBUM_SELECT WHERE a.id = :id GROUP BY a.id")
     fun album(id: Long): Flow<Album?>
 
-    @Query("SELECT genre AS name, COUNT(*) AS trackCount FROM track_view WHERE genre IS NOT NULL GROUP BY genre ORDER BY genre COLLATE NOCASE")
+    @Query("""SELECT v.genre AS name, COUNT(*) AS trackCount, COALESCE(gw.path, MIN(v.artworkPath)) AS artworkPath FROM track_view v
+        LEFT JOIN group_artworks g ON g.kind = 'GENRE' AND g.groupKey = v.genre LEFT JOIN artworks gw ON gw.id = g.artworkId
+        WHERE v.genre IS NOT NULL GROUP BY v.genre ORDER BY v.genre COLLATE NOCASE""")
     fun genres(): Flow<List<NamedGroup>>
 
-    @Query("SELECT folder AS name, COUNT(*) AS trackCount FROM track_view GROUP BY folder ORDER BY folder COLLATE NOCASE")
+    @Query("""SELECT v.folder AS name, COUNT(*) AS trackCount, COALESCE(gw.path, MIN(v.artworkPath)) AS artworkPath FROM track_view v
+        LEFT JOIN group_artworks g ON g.kind = 'FOLDER' AND g.groupKey = v.folder LEFT JOIN artworks gw ON gw.id = g.artworkId
+        GROUP BY v.folder ORDER BY v.folder COLLATE NOCASE""")
     fun folders(): Flow<List<NamedGroup>>
 
     @Query("SELECT v.* FROM track_view v JOIN favorites f ON f.trackId = v.id ORDER BY f.addedAt DESC")
@@ -77,6 +83,15 @@ interface LibraryDao {
 
     @Query("SELECT * FROM track_view ORDER BY dateAdded DESC, id DESC LIMIT :limit")
     fun recentlyAdded(limit: Int): Flow<List<TrackView>>
+
+    @Upsert
+    suspend fun setGroupArtwork(image: GroupArtworkEntity)
+
+    @Query("DELETE FROM group_artworks WHERE kind = :kind AND groupKey = :key")
+    suspend fun removeGroupArtwork(kind: String, key: String)
+
+    @Query("SELECT EXISTS(SELECT 1 FROM group_artworks WHERE kind = :kind AND groupKey = :key)")
+    fun hasGroupArtwork(kind: String, key: String): Flow<Boolean>
 
     @Upsert
     suspend fun addFavorite(favorite: FavoriteEntity)
@@ -143,13 +158,15 @@ interface ScanDao {
 
 @Dao
 interface PlaylistDao {
-    @Query("""SELECT p.id, p.name, COUNT(v.id) AS trackCount FROM playlists p
+    @Query("""SELECT p.id, p.name, COUNT(v.id) AS trackCount, COALESCE(gw.path, MIN(v.artworkPath)) AS artworkPath FROM playlists p
         LEFT JOIN playlist_tracks pt ON pt.playlistId = p.id LEFT JOIN track_view v ON v.id = pt.trackId
+        LEFT JOIN group_artworks g ON g.kind = 'PLAYLIST' AND g.groupKey = CAST(p.id AS TEXT) LEFT JOIN artworks gw ON gw.id = g.artworkId
         GROUP BY p.id ORDER BY p.name COLLATE NOCASE""")
     fun playlists(): Flow<List<Playlist>>
 
-    @Query("""SELECT p.id, p.name, COUNT(v.id) AS trackCount FROM playlists p
+    @Query("""SELECT p.id, p.name, COUNT(v.id) AS trackCount, COALESCE(gw.path, MIN(v.artworkPath)) AS artworkPath FROM playlists p
         LEFT JOIN playlist_tracks pt ON pt.playlistId = p.id LEFT JOIN track_view v ON v.id = pt.trackId
+        LEFT JOIN group_artworks g ON g.kind = 'PLAYLIST' AND g.groupKey = CAST(p.id AS TEXT) LEFT JOIN artworks gw ON gw.id = g.artworkId
         WHERE p.id = :id GROUP BY p.id""")
     fun playlist(id: Long): Flow<Playlist?>
 
@@ -163,7 +180,16 @@ interface PlaylistDao {
     suspend fun rename(id: Long, name: String, now: Long)
 
     @Query("DELETE FROM playlists WHERE id = :id")
-    suspend fun delete(id: Long)
+    suspend fun deleteList(id: Long)
+
+    @Query("DELETE FROM group_artworks WHERE kind = 'PLAYLIST' AND groupKey = CAST(:id AS TEXT)")
+    suspend fun deleteImage(id: Long)
+
+    @Transaction
+    suspend fun delete(id: Long) {
+        deleteList(id)
+        deleteImage(id)
+    }
 
     @Query("SELECT COALESCE(MAX(position), -1) + 1 FROM playlist_tracks WHERE playlistId = :id")
     suspend fun nextPosition(id: Long): Int

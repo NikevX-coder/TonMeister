@@ -9,12 +9,14 @@ import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.core.stringSetPreferencesKey
 import com.tonmeister.data.db.QueueDao
+import com.tonmeister.domain.library.FolderFilter
 import com.tonmeister.domain.playback.QueueStore
 import com.tonmeister.domain.playback.RepeatMode
 import com.tonmeister.domain.playback.SavedQueue
 import javax.inject.Inject
 import javax.inject.Singleton
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 
@@ -24,6 +26,11 @@ class FolderPreferences @Inject constructor(private val store: DataStore<Prefere
     val folders: Flow<List<String>> = store.data.map { it[key].orEmpty().sorted() }
     suspend fun add(uri: String) { store.edit { it[key] = it[key].orEmpty() + uri } }
     suspend fun remove(uri: String) { store.edit { it[key] = it[key].orEmpty() - uri } }
+
+    private val onlySelected = booleanPreferencesKey("library_only_selected")
+    private val selected = stringSetPreferencesKey("library_selected_folders")
+    val filter: Flow<FolderFilter> = store.data.map { FolderFilter(it[onlySelected] ?: false, it[selected].orEmpty()) }.distinctUntilChanged()
+    suspend fun setFilter(f: FolderFilter) { store.edit { it[onlySelected] = f.onlySelected; it[selected] = f.selected } }
 }
 
 @Singleton

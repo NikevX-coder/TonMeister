@@ -77,6 +77,8 @@ fun MediaRow(
     highlighted: Boolean = false,
     trailing: String? = null,
     onMenu: (() -> Unit)? = null,
+    menuIcon: ImageVector = Icons.Outlined.MoreVert,
+    menuLabel: Int = R.string.more_options,
 ) {
     Row(
         modifier.fillMaxWidth().combinedClickable(onClick = onClick, onLongClick = onMenu)
@@ -92,7 +94,7 @@ fun MediaRow(
             Text(subtitle, maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.bodySmall, color = TmColors.GrayText)
         }
         if (trailing != null) Text(trailing, style = TechnicalText, color = TmColors.GrayText)
-        if (onMenu != null) IconButton(onMenu) { Icon(Icons.Outlined.MoreVert, stringResource(R.string.more_options), tint = TmColors.GrayText) }
+        if (onMenu != null) IconButton(onMenu) { Icon(menuIcon, stringResource(menuLabel), tint = TmColors.GrayText) }
     }
 }
 
@@ -103,6 +105,9 @@ fun TrackRow(track: Track, current: Boolean, onClick: () -> Unit, onMenu: () -> 
     artwork = track.artworkPath, onClick = onClick, modifier = modifier, highlighted = current,
     trailing = track.durationMs.takeIf { it > 0 }?.let(::formatDuration), onMenu = onMenu,
 )
+
+/** Espacio final de las listas situadas bajo el botón flotante de búsqueda. */
+val SearchClearance = 88.dp
 
 @Composable
 fun SectionTitle(text: String, modifier: Modifier = Modifier) = Text(

@@ -12,6 +12,7 @@ import com.tonmeister.domain.metadata.OnlineSettingsRepository
 import com.tonmeister.domain.metadata.Remote
 import com.tonmeister.domain.model.Album
 import com.tonmeister.domain.model.Artist
+import com.tonmeister.domain.model.GroupKind
 import com.tonmeister.domain.model.Track
 import com.tonmeister.domain.playback.PlaybackController
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -108,8 +109,6 @@ class SearchViewModel @Inject constructor(library: LibraryRepository, private va
     }.flowOn(Dispatchers.Default).loading(this)
 }
 
-enum class DetailKind { ALBUM, ARTIST, GENRE, FOLDER, PLAYLIST }
-
 /** [entryIds] solo existe en las listas de reproducción, donde una pista puede repetirse. */
 data class DetailContent(
     val title: String,
@@ -127,25 +126,27 @@ class DetailViewModel @Inject constructor(
     private val metadata: MetadataRepository,
     online: OnlineSettingsRepository,
 ) : ViewModel() {
-    val kind = DetailKind.valueOf(checkNotNull(saved["kind"]))
-    private val arg: String = checkNotNull(saved["arg"])
+    val kind = GroupKind.valueOf(checkNotNull(saved["kind"]))
+    val arg: String = checkNotNull(saved["arg"])
     private val id get() = arg.toLong()
 
     val content = when (kind) {
-        DetailKind.ALBUM -> combine(library.album(id), library.tracksByAlbum(id)) { a, t ->
+        GroupKind.ALBUM -> combine(library.album(id), library.tracksByAlbum(id)) { a, t ->
             DetailContent(a?.title.orEmpty(), listOfNotNull(a?.artist, a?.year?.toString()).joinToString(" · "), a?.artworkPath, t)
         }
-        DetailKind.ARTIST -> combine(library.artist(id), library.tracksByArtist(id)) { a, t ->
-            DetailContent(a?.name.orEmpty(), null, a?.imagePath ?: t.firstNotNullOfOrNull { it.artworkPath }, t)
+        GroupKind.ARTIST -> combine(library.artist(id), library.tracksByArtist(id)) { a, t ->
+            DetailContent(a?.name.orEmpty(), null, a?.imagePath, t)
         }
-        DetailKind.GENRE -> library.tracksByGenre(arg).map { DetailContent(arg, null, null, it) }
-        DetailKind.FOLDER -> library.tracksByFolder(arg).map { DetailContent(arg.substringAfterLast('/'), arg, null, it) }
-        DetailKind.PLAYLIST -> combine(playlists.playlist(id), playlists.entries(id)) { p, e ->
-            DetailContent(p?.name.orEmpty(), null, e.firstNotNullOfOrNull { it.track.artworkPath }, e.map { it.track }, e.map { it.entryId })
+        GroupKind.GENRE -> combine(library.genres, library.tracksByGenre(arg)) { g, t -> DetailContent(arg, null, g.find { it.name == arg }?.artworkPath, t) }
+        GroupKind.FOLDER -> combine(library.folders, library.tracksByFolder(arg)) { f, t ->
+            DetailContent(arg.substringAfterLast('/'), arg, f.find { it.name == arg }?.artworkPath, t)
+        }
+        GroupKind.PLAYLIST -> combine(playlists.playlist(id), playlists.entries(id)) { p, e ->
+            DetailContent(p?.name.orEmpty(), null, p?.artworkPath, e.map { it.track }, e.map { it.entryId })
         }
     }.loading(this)
 
-    val canFetchPhoto = online.settings.map { kind == DetailKind.ARTIST && it.audioDb && it.hasAudioDbKey }
+    val canFetchPhoto = online.settings.map { kind == GroupKind.ARTIST && it.audioDb && it.hasAudioDbKey }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), false)
     val photoResult = MutableStateFlow<Remote<Unit>?>(null)
     fun fetchPhoto() = viewModelScope.launch { content.value?.let { photoResult.value = metadata.fetchArtistImage(id, it.title) } }

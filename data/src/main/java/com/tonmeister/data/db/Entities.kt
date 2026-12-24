@@ -90,6 +90,15 @@ data class ArtworkEntity(
     val createdAt: Long,
 )
 
+/** Imagen elegida por el usuario para un álbum, artista, género, carpeta o lista. */
+@Entity(
+    tableName = "group_artworks",
+    primaryKeys = ["kind", "groupKey"],
+    foreignKeys = [ForeignKey(ArtworkEntity::class, ["id"], ["artworkId"], onDelete = ForeignKey.CASCADE)],
+    indices = [Index("artworkId")],
+)
+data class GroupArtworkEntity(val kind: String, val groupKey: String, val artworkId: Long)
+
 @Entity(
     tableName = "metadata_overrides",
     foreignKeys = [
@@ -174,7 +183,7 @@ data class QueueItemEntity(@PrimaryKey val position: Int, val trackId: Long)
         COALESCE(o.year, t.year) AS year,
         t.trackNumber, t.discNumber, t.durationMs, t.container, t.codec, t.bitrate, t.sampleRate,
         t.bitDepth, t.channels, t.sizeBytes, t.dateAdded, t.artistId, t.albumId,
-        COALESCE(oa.path, ta.path, aa.path) AS artworkPath,
+        COALESCE(oa.path, ga.path, ta.path, aa.path) AS artworkPath,
         f.trackId IS NOT NULL AS favorite,
         o.trackId IS NOT NULL AS hasOverride
     FROM tracks t
@@ -184,6 +193,8 @@ data class QueueItemEntity(@PrimaryKey val position: Int, val trackId: Long)
     LEFT JOIN artworks oa ON oa.id = o.artworkId
     LEFT JOIN artworks ta ON ta.id = t.artworkId
     LEFT JOIN artworks aa ON aa.id = al.artworkId
+    LEFT JOIN group_artworks g ON g.kind = 'ALBUM' AND g.groupKey = CAST(t.albumId AS TEXT)
+    LEFT JOIN artworks ga ON ga.id = g.artworkId
     WHERE t.available = 1
     """,
 )

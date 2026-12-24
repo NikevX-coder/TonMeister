@@ -7,6 +7,7 @@ import com.tonmeister.data.db.OnlineDao
 import com.tonmeister.data.db.ProviderCacheEntity
 import com.tonmeister.data.db.TonmeisterDatabase
 import com.tonmeister.data.library.ArtworkStore
+import com.tonmeister.data.library.GroupImages
 import com.tonmeister.data.library.TrackLinker
 import com.tonmeister.domain.library.TextNormalizer
 import com.tonmeister.domain.lyrics.LrcParser
@@ -31,6 +32,7 @@ import com.tonmeister.domain.metadata.ScoredCandidate
 import com.tonmeister.domain.metadata.TrackMetadata
 import com.tonmeister.domain.metadata.TrackQuery
 import com.tonmeister.domain.metadata.map
+import com.tonmeister.domain.model.GroupKind
 import com.tonmeister.domain.model.Track
 import com.tonmeister.integrations.ResponseCache
 import javax.inject.Inject
@@ -60,6 +62,8 @@ class MetadataRepositoryImpl @Inject constructor(
     private val covers: CoverProvider,
     private val artistImages: ArtistImageProvider,
 ) : MetadataRepository {
+    private val groupImages = GroupImages(db, artwork)
+
     override fun metadata(trackId: Long) = combine(dao.original(trackId), dao.override(trackId)) { t, o ->
         t?.let {
             TrackMetadata(
@@ -128,6 +132,9 @@ class MetadataRepositoryImpl @Inject constructor(
         write(trackId) { it.copy(artworkId = id) }
         return true
     }
+
+    override fun hasGroupImage(kind: GroupKind, key: String) = groupImages.has(kind, key)
+    override suspend fun setGroupImage(kind: GroupKind, key: String, image: ByteArray?) = groupImages.set(kind, key, image)
 
     override suspend fun fetchArtistImage(artistId: Long, name: String): Remote<Unit> {
         if (!enabled { it.audioDb }) return disabled

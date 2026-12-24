@@ -9,10 +9,10 @@ import androidx.room.RoomDatabase
         MetadataOverrideEntity::class, FavoriteEntity::class, PlaybackHistoryEntity::class,
         PlaylistEntity::class, PlaylistTrackEntity::class, QueueItemEntity::class,
         AudioProfileEntity::class, AudioBandEntity::class,
-        LyricsEntity::class, ProviderCacheEntity::class,
+        LyricsEntity::class, ProviderCacheEntity::class, GroupArtworkEntity::class,
     ],
     views = [TrackView::class],
-    version = 3,
+    version = 4,
 )
 abstract class TonmeisterDatabase : RoomDatabase() {
     abstract fun library(): LibraryDao

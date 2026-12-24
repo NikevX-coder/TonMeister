@@ -70,11 +70,18 @@ data class MusicFolder(val uri: String, val name: String, val accessible: Boolea
 
 interface LibraryScanner {
     val state: StateFlow<ScanState>
+    /** Carpetas añadidas con el selector del sistema: siempre forman parte de la biblioteca. */
     val folders: Flow<List<MusicFolder>>
+    val folderFilter: Flow<FolderFilter>
 
     /** Incremental: solo lee las etiquetas de los archivos nuevos o modificados. */
     fun requestScan(full: Boolean = false)
     suspend fun scan(full: Boolean = false): ScanState
     suspend fun addFolder(uri: String)
     suspend fun removeFolder(uri: String)
+
+    /** Carpetas del dispositivo con música y cuántos archivos tiene cada una, estén o no en la biblioteca. */
+    suspend fun detectedFolders(): Map<String, Int>
+    /** Lo que quede fuera se oculta: conserva favoritos, listas e historial por si se vuelve a incluir. */
+    suspend fun setFolderFilter(filter: FolderFilter)
 }
