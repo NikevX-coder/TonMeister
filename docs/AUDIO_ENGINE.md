@@ -22,6 +22,16 @@ Dentro del DSP: preamplificación → paso alto y bajo → graves → 10 bandas 
 - PCM de 8 bits: se reproduce sin DSP.
 - Coeficientes recalculados para cada frecuencia de muestreo. Respuesta probada de 44,1 a 192 kHz.
 
+## Espectro
+
+- **Toma:** `SpectrumTap` copia a mono la salida del DSP. Solo lee; `FormatTest` comprueba que REFERENCE entrega los mismos bytes con el espectro activo.
+- **Sin latencia añadida:** el hilo de audio escribe en un anillo, sin bloqueos ni reservas. Sin nadie mirando, no copia nada.
+- **Sincronía:** cada muestra conserva su instante y se analiza la que está sonando, no la última procesada, que va por delante lo que dure el búfer.
+- **Análisis:** FFT de 2048 puntos con ventana de Hann, 32 bandas logarítmicas de 40 Hz a 16 kHz, subida de 30 ms y caída de 220 ms.
+- **Consumo:** 40 análisis por segundo, solo con el modo a la vista; en pausa baja a 5 comprobaciones. El anillo ocupa 512 KB y se libera al salir. Por encima de 48 kHz se reduce antes de analizar.
+- **Es una guía visual,** no un instrumento de medida: aplica 3 dB por octava para repartir las barras.
+- **Bluetooth:** el retardo depende de lo que informe el dispositivo. Sin probar.
+
 ## Estabilidad
 
 - Biquads RBJ en forma directa I.

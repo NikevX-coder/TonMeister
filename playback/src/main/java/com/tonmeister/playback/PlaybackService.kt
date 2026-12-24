@@ -26,15 +26,20 @@ import javax.inject.Inject
 import kotlin.random.Random
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.emptyFlow
+import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.guava.future
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 
 /** Único dueño del reproductor. La interfaz y el sistema lo controlan a través de la MediaSession. */
+@OptIn(ExperimentalCoroutinesApi::class)
 @AndroidEntryPoint
 class PlaybackService : MediaSessionService() {
     @Inject lateinit var library: LibraryRepository
@@ -52,6 +57,7 @@ class PlaybackService : MediaSessionService() {
     private var consecutiveErrors = 0
     private var shuffleFromCurrent = false
     private var currentDuration = 0L
+    private val currentId = MutableStateFlow<Long?>(null)
     private val listens = ListenTracker(SystemClock::elapsedRealtime)
 
     override fun onCreate() {
@@ -68,10 +74,20 @@ class PlaybackService : MediaSessionService() {
         player.addAnalyticsListener(engine.analytics)
         session = MediaSession.Builder(this, player)
             .setCallback(SessionCallback())
+            .setBitmapLoader(SessionArtwork(this))
             .apply { launchIntent()?.let(::setSessionActivity) }
             .build()
         setMediaNotificationProvider(DefaultMediaNotificationProvider(this).apply { setSmallIcon(R.drawable.ic_playback_notification) })
         scope.launch { restoreQueue() }
+        scope.launch { followEdits() }
+    }
+
+    /** Una corrección o una portada nueva llegan a la pantalla de bloqueo sin cortar lo que suena. */
+    private suspend fun followEdits() = currentId.flatMapLatest { if (it == null) emptyFlow() else library.track(it) }.collect { track ->
+        val playing = player.currentMediaItem ?: return@collect
+        val updated = track?.toMediaItem() ?: return@collect
+        val sameFile = playing.mediaId == updated.mediaId && playing.localConfiguration?.uri == updated.localConfiguration?.uri
+        if (sameFile && playing.mediaMetadata != updated.mediaMetadata) player.replaceMediaItem(player.currentMediaItemIndex, updated)
     }
 
     private fun launchIntent(): PendingIntent? = packageManager.getLaunchIntentForPackage(packageName)?.let {
@@ -158,6 +174,7 @@ class PlaybackService : MediaSessionService() {
 
         override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
             recordListen(mediaItem?.mediaId?.toLongOrNull())
+            currentId.value = mediaItem?.mediaId?.toLongOrNull()
             currentDuration = mediaItem?.mediaMetadata?.durationMs ?: 0
             savePosition()
         }

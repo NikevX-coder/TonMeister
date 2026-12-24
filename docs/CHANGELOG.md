@@ -1,5 +1,25 @@
 # Cambios
 
+## 0.3.0 — sin publicar
+
+### Añadido
+
+- **Modos en «Reproduciendo»:** portada con animación ambiental, letras sincronizadas y espectro de frecuencias con sensibilidad ajustable. La elección se recuerda.
+- **Spotify como fuente aparte:** inicio de sesión oficial, búsqueda y control de su aplicación. Requiere configurar un Client ID.
+- **Biblioteca de Spotify:** playlists, canciones y álbumes guardados. Las cuentas ya conectadas deben volver a dar permiso una vez.
+- **Acceso rápido Local / Spotify** en Inicio y Biblioteca. La búsqueda y la barra inferior siguen la fuente elegida.
+- **Buscar letra** desde el aviso de «Sin letra».
+
+### Cambiado
+
+- **Rediseño completo:** logotipo e icono nuevos y paleta obsidiana, grafito, plata y cian. El violeta queda para la marca y el espectro, y el dorado, para la calidad del archivo.
+- **Inicio** abre con una portada en grande y ordena lo más escuchado. **Biblioteca** pasa a cuadrículas con filtros. Géneros, artistas y listas cambian de imagen con una pulsación larga.
+- **Reproductor:** portada protagonista, letra grande con la línea actual iluminada y espectro de cian a violeta con marcas de pico. La cola pasa a la cabecera.
+- **Ajustes** se agrupa en paneles y los controles deslizantes son más finos.
+- **Tipografía Manrope** en toda la aplicación, incluida en el APK (licencia OFL).
+- **Pantalla de bloqueo, audífonos y Bluetooth:** la sesión publica también género y año, usa la marca si falta la carátula y recoge las correcciones sin cortar la música.
+- **Letra sincronizada:** al saltar a otro punto, la línea actual queda siempre a la vista.
+
 ## 0.2.0 — 2026-12-24
 
 ### Añadido

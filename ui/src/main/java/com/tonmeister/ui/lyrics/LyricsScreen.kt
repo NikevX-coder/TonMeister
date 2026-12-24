@@ -1,6 +1,7 @@
 package com.tonmeister.ui.lyrics
 
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.animateScrollBy
 import androidx.compose.foundation.layout.Arrangement
@@ -41,8 +42,10 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
@@ -122,7 +125,6 @@ class LyricsViewModel @Inject constructor(
 fun LyricsScreen(onBack: () -> Unit, vm: LyricsViewModel = hiltViewModel()) {
     val track by vm.track.collectAsStateWithLifecycle()
     val lyrics by vm.lyrics.collectAsStateWithLifecycle()
-    val lookup by vm.lookup.collectAsStateWithLifecycle()
     var editing by rememberSaveable { mutableStateOf(false) }
     Column(Modifier.fillMaxSize().testTag("lyrics")) {
         ScreenHeader(track?.title ?: stringResource(R.string.lyrics), onBack) {
@@ -130,20 +132,7 @@ fun LyricsScreen(onBack: () -> Unit, vm: LyricsViewModel = hiltViewModel()) {
             IconButton({ editing = true }) { Icon(Icons.Outlined.Edit, stringResource(R.string.lyrics_edit)) }
             if (lyrics != null) IconButton(vm::delete) { Icon(Icons.Outlined.Delete, stringResource(R.string.lyrics_delete)) }
         }
-        val l = lyrics
-        val state = lookup
-        when {
-            state is LyricsLookup.Ambiguous -> Options(state.options, vm::choose)
-            l != null && l.instrumental -> EmptyState(stringResource(R.string.lyrics_instrumental), stringResource(R.string.lyrics_from, sourceName(l.source)))
-            l != null && l.synced.isNotEmpty() -> Synced(l, vm)
-            l != null -> Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(20.dp)) {
-                Text(l.plain.orEmpty(), style = MaterialTheme.typography.bodyLarge.copy(lineHeight = 28.sp))
-                Footer(l)
-            }
-            state == null -> Box(Modifier.fillMaxSize(), Alignment.Center) { CircularProgressIndicator() }
-            state is LyricsLookup.Failed -> EmptyState(stringResource(R.string.lyrics_none), remoteMessage(state.reason))
-            else -> EmptyState(stringResource(R.string.lyrics_none), stringResource(R.string.lyrics_none_hint))
-        }
+        LyricsPanel(vm = vm)
     }
     if (editing) {
         var text by rememberSaveable { mutableStateOf(lyrics?.plain ?: "") }
@@ -156,26 +145,55 @@ fun LyricsScreen(onBack: () -> Unit, vm: LyricsViewModel = hiltViewModel()) {
     }
 }
 
+/** La letra de lo que suena; la comparten la pantalla completa y la de reproducción. */
+@Composable
+fun LyricsPanel(modifier: Modifier = Modifier, vm: LyricsViewModel = hiltViewModel()) {
+    val lyrics by vm.lyrics.collectAsStateWithLifecycle()
+    val lookup by vm.lookup.collectAsStateWithLifecycle()
+    Box(modifier.fillMaxSize()) {
+        val l = lyrics
+        val state = lookup
+        when {
+            state is LyricsLookup.Ambiguous -> Options(state.options, vm::choose)
+            l != null && l.instrumental -> EmptyState(stringResource(R.string.lyrics_instrumental), stringResource(R.string.lyrics_from, sourceName(l.source)))
+            l != null && l.synced.isNotEmpty() -> Synced(l, vm)
+            l != null -> Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(20.dp)) {
+                Text(l.plain.orEmpty(), style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Medium, lineHeight = 32.sp))
+                Footer(l)
+            }
+            state == null -> Box(Modifier.fillMaxSize(), Alignment.Center) { CircularProgressIndicator() }
+            else -> Box(Modifier.fillMaxSize().verticalScroll(rememberScrollState()), Alignment.Center) {
+                EmptyState(
+                    stringResource(R.string.lyrics_none),
+                    if (state is LyricsLookup.Failed) remoteMessage(state.reason) else stringResource(R.string.lyrics_none_hint),
+                ) { TextButton(vm::searchOnline) { Text(stringResource(R.string.lyrics_search)) } }
+            }
+        }
+    }
+}
+
 @Composable
 private fun Synced(l: Lyrics, vm: LyricsViewModel) {
     val active by vm.activeLine.collectAsStateWithLifecycle()
     val list = rememberLazyListState()
+    // La línea actual se ilumina con un resplandor cian muy contenido.
+    val lit = MaterialTheme.typography.headlineMedium.copy(shadow = Shadow(TmColors.Cyan.copy(alpha = 0.55f), blurRadius = 22f))
     LaunchedEffect(active) {
         // No arrebata el desplazamiento al usuario mientras explora la letra.
         if (active < 0 || list.isScrollInProgress) return@LaunchedEffect
+        if (list.layoutInfo.visibleItemsInfo.none { it.index == active }) list.scrollToItem(active)
         val info = list.layoutInfo
-        val item = info.visibleItemsInfo.find { it.index == active }
-        if (item == null) list.scrollToItem((active - 3).coerceAtLeast(0))
-        else list.animateScrollBy(item.offset + item.size / 2f - info.viewportEndOffset * 0.4f)
+        val item = info.visibleItemsInfo.find { it.index == active } ?: return@LaunchedEffect
+        list.animateScrollBy(item.offset + item.size / 2f - info.viewportEndOffset * 0.4f, tween(420))
     }
     Column(Modifier.fillMaxSize()) {
         LazyColumn(Modifier.weight(1f), list, contentPadding = PaddingValues(vertical = 40.dp)) {
             itemsIndexed(l.synced) { i, line ->
-                val color by animateColorAsState(if (i == active) TmColors.White else TmColors.GrayText, label = "line")
+                val color by animateColorAsState(if (i == active) TmColors.White else TmColors.Gray, tween(280), label = "line")
                 Text(
                     line.text.ifEmpty { "♪" },
                     Modifier.fillMaxWidth().clickable { vm.player.seekTo(line.timeMs + l.offsetMs) }.padding(horizontal = 20.dp, vertical = 10.dp),
-                    color = color, style = MaterialTheme.typography.headlineSmall,
+                    color = color, style = if (i == active) lit else MaterialTheme.typography.headlineMedium,
                 )
             }
             item { Footer(l, Modifier.padding(horizontal = 20.dp)) }
@@ -196,7 +214,7 @@ private fun sourceName(s: LyricsSource) = stringResource(
 @Composable
 private fun Footer(l: Lyrics, modifier: Modifier = Modifier) = Column(modifier.padding(top = 24.dp)) {
     Text(stringResource(R.string.lyrics_from, sourceName(l.source)), style = MaterialTheme.typography.bodySmall, color = TmColors.GrayText)
-    if (!l.verified) Text(stringResource(R.string.lyrics_unverified), style = MaterialTheme.typography.bodySmall, color = TmColors.Brass)
+    if (!l.verified) Text(stringResource(R.string.lyrics_unverified), style = MaterialTheme.typography.bodySmall, color = TmColors.Cyan)
 }
 
 @Composable

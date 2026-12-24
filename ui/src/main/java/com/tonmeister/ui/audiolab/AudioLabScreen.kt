@@ -27,10 +27,6 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.SegmentedButton
-import androidx.compose.material3.SegmentedButtonDefaults
-import androidx.compose.material3.SingleChoiceSegmentedButtonRow
-import androidx.compose.material3.Slider
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -80,10 +76,12 @@ import com.tonmeister.ui.common.ConfirmDialog
 import com.tonmeister.ui.common.DataLine
 import com.tonmeister.ui.common.NameDialog
 import com.tonmeister.ui.common.ScreenHeader
+import com.tonmeister.ui.common.TmSlider
 import com.tonmeister.ui.common.codecName
 import com.tonmeister.ui.common.formatDb
 import com.tonmeister.ui.common.formatHz
 import com.tonmeister.ui.common.formatRate
+import com.tonmeister.ui.player.Selector
 import com.tonmeister.ui.theme.TechnicalText
 import com.tonmeister.ui.theme.TmColors
 import java.util.Locale
@@ -113,13 +111,10 @@ fun AudioLabScreen(vm: AudioLabViewModel = hiltViewModel()) {
             IconButton({ vm.update(AudioSettings(mode = s.mode)) }) { Icon(Icons.Outlined.RestartAlt, stringResource(R.string.lab_reset)) }
             IconButton({ saving = true }) { Icon(Icons.Outlined.Save, stringResource(R.string.lab_save_profile)) }
         }
-        SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
-            AudioMode.entries.forEachIndexed { i, m ->
-                SegmentedButton(s.mode == m, { vm.update(s.copy(mode = m)) }, SegmentedButtonDefaults.itemShape(i, AudioMode.entries.size), icon = {}) {
-                    Text(stringResource(when (m) { AudioMode.NORMAL -> R.string.mode_normal; AudioMode.REFERENCE -> R.string.mode_reference; AudioMode.ADVANCED -> R.string.mode_advanced }), maxLines = 1)
-                }
-            }
-        }
+        Selector(
+            listOf(AudioMode.NORMAL to R.string.mode_normal, AudioMode.REFERENCE to R.string.mode_reference, AudioMode.ADVANCED to R.string.mode_advanced),
+            s.mode, { vm.update(s.copy(mode = it)) }, Modifier.padding(horizontal = 16.dp),
+        )
         Text(
             stringResource(when (s.mode) { AudioMode.NORMAL -> R.string.mode_normal_desc; AudioMode.REFERENCE -> R.string.mode_reference_desc; AudioMode.ADVANCED -> R.string.mode_advanced_desc }),
             Modifier.padding(16.dp), style = MaterialTheme.typography.bodySmall, color = TmColors.GrayText,
@@ -232,7 +227,7 @@ private fun ResponseGraph(curve: ResponseCurve?, enabled: Boolean) {
             val px = i / (db.size - 1f) * size.width
             if (i == 0) path.moveTo(px, y(v)) else path.lineTo(px, y(v))
         }
-        drawPath(path, if (enabled) TmColors.Brass else TmColors.Gray, style = Stroke(2.dp.toPx()))
+        drawPath(path, if (enabled) TmColors.Cyan else TmColors.Gray, style = Stroke(2.dp.toPx()))
     }
     // Cada etiqueta queda centrada bajo su línea; las de los extremos, dentro del marco.
     Layout(
@@ -257,7 +252,7 @@ private fun BandSlider(frequency: Double, gain: Double, enabled: Boolean, modifi
     val change by rememberUpdatedState(onChange)
     val label = stringResource(R.string.lab_band, formatHz(frequency))
     Column(modifier, horizontalAlignment = Alignment.CenterHorizontally) {
-        Text(if (gain == 0.0) "0.0" else "%+.1f".format(Locale.ROOT, gain), style = TechnicalText.copy(fontSize = 10.sp), color = if (gain == 0.0) TmColors.GrayText else TmColors.Brass, maxLines = 1)
+        Text(if (gain == 0.0) "0.0" else "%+.1f".format(Locale.ROOT, gain), style = TechnicalText.copy(fontSize = 10.sp), color = if (gain == 0.0) TmColors.GrayText else TmColors.Cyan, maxLines = 1)
         Canvas(
             Modifier.fillMaxWidth().height(170.dp).padding(vertical = 6.dp)
                 .semantics {
@@ -292,7 +287,7 @@ private fun BandSlider(frequency: Double, gain: Double, enabled: Boolean, modifi
             fun y(db: Double) = knob.height / 2 + travel * (0.5f - (db / 24).toFloat())
             drawLine(TmColors.GraphiteHigh, Offset(cx, knob.height / 2), Offset(cx, size.height - knob.height / 2), 3.dp.toPx())
             drawLine(TmColors.Gray, Offset(cx - knob.width / 2, y(0.0)), Offset(cx + knob.width / 2, y(0.0)), 1.dp.toPx())
-            drawLine(TmColors.Brass, Offset(cx, y(0.0)), Offset(cx, y(gain)), 3.dp.toPx())
+            drawLine(TmColors.Cyan, Offset(cx, y(0.0)), Offset(cx, y(gain)), 3.dp.toPx())
             val top = Offset(cx - knob.width / 2, y(gain) - knob.height / 2)
             drawRoundRect(TmColors.Silver, top, knob, CornerRadius(2.dp.toPx()))
             drawLine(TmColors.Black, Offset(top.x + 3.dp.toPx(), y(gain)), Offset(top.x + knob.width - 3.dp.toPx(), y(gain)), 1.5.dp.toPx())
@@ -311,11 +306,11 @@ private fun ValueSlider(
     Column(Modifier.alpha(if (enabled) 1f else 0.4f)) {
         Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween) {
             Text(name, color = TmColors.Silver)
-            Text(format(value), style = TechnicalText, color = TmColors.Brass)
+            Text(format(value), style = TechnicalText, color = TmColors.Cyan)
         }
-        Slider(
-            toUnit(value).toFloat().coerceIn(0f, 1f), { onChange(fromUnit(it.toDouble()).coerceIn(range)) }, enabled = enabled,
-            modifier = Modifier.semantics { contentDescription = name; stateDescription = format(value) },
+        TmSlider(
+            toUnit(value).toFloat().coerceIn(0f, 1f), { onChange(fromUnit(it.toDouble()).coerceIn(range)) },
+            Modifier.semantics { contentDescription = name; stateDescription = format(value) }, enabled = enabled,
         )
     }
 }

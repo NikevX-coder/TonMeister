@@ -102,7 +102,7 @@ fun FoldersScreen(access: MusicAccess, onBack: () -> Unit, vm: FoldersViewModel 
                 Text(
                     stringResource(if (f.onlySelected && f.selected.isEmpty()) R.string.folders_pick else R.string.folders_note),
                     Modifier.padding(16.dp), style = MaterialTheme.typography.bodySmall,
-                    color = if (f.onlySelected && f.selected.isEmpty()) TmColors.Brass else TmColors.GrayText,
+                    color = if (f.onlySelected && f.selected.isEmpty()) TmColors.Cyan else TmColors.GrayText,
                 )
             }
             if (nodes.isEmpty()) item { EmptyState(stringResource(R.string.empty_library)) }

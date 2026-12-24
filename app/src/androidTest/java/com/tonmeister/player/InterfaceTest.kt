@@ -29,6 +29,8 @@ import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextReplacement
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.tonmeister.domain.player.MusicSource
+import com.tonmeister.domain.player.PlayerView
 import com.tonmeister.domain.audio.AudioMode
 import com.tonmeister.domain.audio.AudioSettings
 import com.tonmeister.domain.library.FolderFilter
@@ -87,8 +89,9 @@ class InterfaceTest {
         wait(hasTestTag("mini_player"))
     }
 
-    @Before fun quiet() { app.player().clearQueue(); app.player().dismissError() }
-    @After fun stop() = app.player().clearQueue()
+    private fun defaults() = runBlocking { app.playerPrefs().setSource(MusicSource.LOCAL); app.playerPrefs().setView(PlayerView.COVER) }
+    @Before fun quiet() { defaults(); app.player().clearQueue(); app.player().dismissError() }
+    @After fun stop() { defaults(); app.player().clearQueue() }
 
     @Test fun navegacion_entre_secciones() {
         go(TopDestination.LIBRARY); wait(hasText(s(R.string.tab_tracks)))
@@ -201,6 +204,41 @@ class InterfaceTest {
         click(hasText("Segunda línea de prueba"))
         val at = runBlocking { app.player().positionMs.first { it < 10_000 } }
         assertTrue("$at", at in 900..3_000)
+    }
+
+    @Test fun los_tres_modos_cambian_sin_cortar_la_musica_y_se_recuerdan() {
+        playLong()
+        click(hasText("Tono largo") and hasAncestorTag("mini_player"))
+        wait(hasTestTag("view_cover"))
+        click(hasText(s(R.string.view_lyrics)))
+        wait(hasTestTag("view_lyrics")); wait(hasText("Segunda línea de prueba"))
+        click(icon(R.string.lyrics_later))
+        wait(hasText(s(R.string.lyrics_offset, "+0.25 s")))
+        click(icon(R.string.lyrics_earlier))
+        wait(hasText(s(R.string.lyrics_offset, "+0.00 s")))
+        click(hasText(s(R.string.view_spectrum)))
+        wait(hasTestTag("view_spectrum")); wait(icon(R.string.spectrum_sensitivity))
+        assertTrue(app.player().state.value.isPlaying)
+        assertTrue("Sin saltos ni reinicios", runBlocking { app.player().positionMs.first() } > 500)
+        click(icon(R.string.back))
+        click(hasTestTag("now_playing_button"))
+        wait(hasTestTag("view_spectrum"))
+        assertEquals(PlayerView.SPECTRUM, runBlocking { app.playerPrefs().prefs.first().view })
+    }
+
+    @Test fun spotify_oculta_lo_que_no_le_corresponde_y_no_toca_lo_local() {
+        playLong()
+        click(hasText("Tono largo") and hasAncestorTag("mini_player"))
+        wait(hasTestTag("view_cover"))
+        click(hasText(s(R.string.source_spotify)) and isSelectable())
+        wait(hasTestTag("spotify_pane"))
+        ui.waitUntilDoesNotExist(hasTestTag("view_cover"), 5_000)
+        for (t in listOf(R.string.view_lyrics, R.string.view_spectrum)) ui.onNode(hasText(s(t))).assertDoesNotExist()
+        ui.onNode(icon(R.string.queue)).assertDoesNotExist()
+        if (BuildConfig.SPOTIFY_CLIENT_ID.isEmpty()) wait(hasText(s(R.string.spotify_not_configured)))
+        assertTrue(app.player().state.value.isPlaying)
+        click(hasText(s(R.string.source_local)))
+        wait(hasTestTag("view_cover"))
     }
 
     @Test fun ecualizador_y_modo_reference() {

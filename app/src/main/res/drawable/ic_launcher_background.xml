@@ -1,8 +1,5 @@
-<!-- Generado a partir de docs/brand/tonmeister-icon.svg -->
-<vector xmlns:android="http://schemas.android.com/apk/res/android" xmlns:aapt="http://schemas.android.com/aapt"
-    android:width="108dp" android:height="108dp" android:viewportWidth="1024" android:viewportHeight="1024">
-    <path android:pathData="M0,0h1024v1024h-1024z"><aapt:attr name="android:fillColor"><gradient android:type="linear" android:startX="171" android:startY="171" android:endX="853" android:endY="853"><item android:offset="0" android:color="#242424" /><item android:offset="0.48" android:color="#080909" /><item android:offset="1" android:color="#191817" /></gradient></aapt:attr></path>
-  <group android:pivotX="512" android:pivotY="515" android:scaleX="0.95" android:scaleY="0.58">
-    <path android:pathData="M512,155a360,360 0 1 0 0.01,0z"><aapt:attr name="android:fillColor"><gradient android:type="radial" android:centerX="512" android:centerY="515" android:gradientRadius="360" android:startColor="#42D9A74E" android:endColor="#00D9A74E" /></aapt:attr></path>
-  </group>
+<!-- Generado a partir de docs/brand/tonmeister-app-icon.svg -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
+    <path android:fillColor="#DCE4ED" android:pathData="M0,0h108v108h-108z" />
 </vector>

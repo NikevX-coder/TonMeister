@@ -18,7 +18,27 @@ Los de metadatos son opcionales, se activan por separado en Ajustes y vienen **d
 - **Repositorio de descargas:** [TonMeister-Releases](https://github.com/NikevX-coder/TonMeister-Releases), público y solo con los APK. La consulta es anónima: no se incluye un token, porque se podría extraer del APK.
 - **Límite de GitHub sin cuenta:** 60 consultas por hora y dirección IP.
 
-## Comportamiento
+## Spotify
+
+| Herramienta oficial | Uso |
+|---|---|
+| [App Remote SDK](https://developer.spotify.com/documentation/android) 0.8.0 | Reproducir, pausar, saltar, desplazarse, estado, carátula y capacidades |
+| [Authentication Library](https://github.com/spotify/android-auth) 5.0.0 | Inicio de sesión con PKCE; permisos `app-remote-control`, `user-library-read`, `playlist-read-private` y `playlist-read-collaborative` (solo lectura) |
+| [Web API](https://developer.spotify.com/documentation/web-api) | Buscar canciones, artistas y álbumes; álbumes de un artista y pistas de un álbum; playlists, canciones y álbumes guardados |
+
+- **Configuración:** [guía de compilación](BUILD_GUIDE.md#configurar-spotify).
+- **Cuenta:** la Web API ya no informa del plan. Se usa la capacidad «reproducción a demanda» de App Remote. Sin ella, o mientras no se conoce, solo se ofrece reproducir y pausar, y las canciones se abren en Spotify.
+- **Errores:** sin instalar, sin sesión, sin permiso, sin conexión, versión antigua y enlace perdido se distinguen. Un enlace perdido se reintenta 3 veces.
+- **Playlists de otras personas:** en modo de desarrollo Spotify no entrega sus canciones, solo las de las propias o colaborativas. Se pueden reproducir o abrir en Spotify.
+- **Lo que no hace, por las normas de Spotify:** pasar por el DSP, mostrar letras de LRCLIB o un espectro, mezclar colas, ni recortar o animar sus carátulas.
+
+**Límites que conviene conocer antes de distribuir:**
+
+- **Modo de desarrollo:** el titular necesita Premium y solo pueden usarla las cuentas añadidas, con un máximo de 5. Ampliarlo exige la aprobación de Spotify.
+- **La [política](https://developer.spotify.com/policy)** restringe el uso comercial y la integración con contenido de otros servicios. Conviene confirmar con Spotify que admite un reproductor que también ofrece biblioteca local.
+- **Falta** el logotipo oficial de Spotify en la atribución; hoy es texto. También unas condiciones de uso y una política de privacidad propias.
+
+## Comportamiento de los servicios de metadatos
 
 - **Se envía** el título, el artista y, en MusicBrainz, el álbum. Nunca el archivo.
 - **Coincidencias:** se puntúan título, artista, álbum, duración y versión. El título solo nunca basta.

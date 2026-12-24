@@ -29,6 +29,7 @@ dependencies {
     implementation(libs.androidx.navigation.compose)
     implementation(libs.androidx.hilt.viewmodel.compose)
     implementation(libs.coil.compose)
+    implementation(libs.coil.network)
     implementation(libs.hilt.android)
     ksp(libs.hilt.compiler)
 }

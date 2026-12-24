@@ -1,11 +1,11 @@
-![Tonmeister](docs/brand/tonmeister-wordmark.svg)
+![Tonmeister](docs/brand/tonmeister-wordmark-v2.svg)
 
 # Tonmeister
 
-*High Fidelity Music Experience.* Reproductor de música local para Android con motor DSP propio.
+*High Fidelity Music Experience.* Reproductor de música local para Android con motor DSP propio y Spotify como fuente aparte.
 
 - **Desarrollado por:** BlackNoise. Inc
-- **Versión:** 0.2.0, preliminar
+- **Versión del código:** 0.3.0, preliminar. La última descarga publicada es la 0.2.0
 - **Requisitos:** Android 15 (API 35) o superior
 - **Tecnología:** Kotlin, Jetpack Compose, Media3, Room, Hilt
 
@@ -23,9 +23,11 @@
 
 - **Biblioteca:** todo el dispositivo o solo las carpetas que elijas; imagen propia para álbumes, artistas, géneros, carpetas y listas; escaneo incremental, álbumes, artistas, géneros, carpetas, listas, favoritos, historial y duplicados.
 - **Reproducción:** segundo plano, notificación y pantalla bloqueada, cola editable, aleatorio, repetición y recuperación de la última cola.
+- **Pantalla de bloqueo, audífonos y Bluetooth:** carátula, título, artista, álbum, progreso y controles, según lo que muestre cada sistema.
+- **Reproduciendo:** tres modos, que se recuerdan: portada, letras sincronizadas y espectro de frecuencias.
+- **Spotify (requiere configuración):** búsqueda y control de su aplicación, que es la que suena. Sin DSP, letras ni espectro.
 - **Audio Lab:** preamplificación, ecualizador gráfico de 10 bandas y paramétrico de 8, paso alto y bajo, graves, anchura estéreo, compresor, limitador, perfiles, medidores y diagnóstico de la salida.
 - **Metadatos y letras:** correcciones que no tocan el archivo, letras incorporadas o sincronizadas, y consultas opcionales a MusicBrainz, Cover Art Archive, LRCLIB y TheAudioDB.
-
 - **Actualizaciones:** consulta manual de las versiones publicadas en GitHub.
 
 La reproducción local no necesita Internet. Los servicios en línea vienen **desactivados**.
@@ -47,7 +49,7 @@ La decodificación depende de los códecs de cada dispositivo.
 .\gradlew.bat assembleDebug
 ```
 
-Requiere JDK 17 o superior y el SDK de Android 36. Detalles en la [guía de compilación](docs/BUILD_GUIDE.md).
+Requiere JDK 17 o superior y el SDK de Android 36. Spotify queda deshabilitado hasta indicar un [Client ID propio](docs/BUILD_GUIDE.md#configurar-spotify). Detalles en la [guía de compilación](docs/BUILD_GUIDE.md).
 
 ## Documentación
 

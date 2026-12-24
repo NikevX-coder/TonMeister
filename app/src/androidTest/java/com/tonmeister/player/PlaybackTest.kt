@@ -9,6 +9,7 @@ import com.tonmeister.player.TestLibrary.await
 import com.tonmeister.testing.TestMedia
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeout
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -92,6 +93,18 @@ class PlaybackTest {
         assertTrue(player.state.value.isPlaying)
         player.seekTo(60_000)
         assertTrue(runBlocking { player.positionMs.first { it >= 60_000 } } < 70_000)
+    }
+
+    @Test fun el_espectro_sigue_a_lo_que_suena_y_se_vacia_en_pausa() = runBlocking {
+        player.play(tracks("Tono largo"))
+        await("suena") { it.isPlaying }
+        val bars = withTimeout(8_000) { app.spectrum().frames { 0.5f }.first { it.max() > 0.5f } }
+        assertTrue("Un tono puro levanta pocas barras: ${bars.toList()}", bars.count { it > 0.5f } <= bars.size / 3)
+        assertTrue(player.state.value.isPlaying)
+        player.togglePlay()
+        await("pausa") { !it.isPlaying }
+        withTimeout(8_000) { app.spectrum().frames { 0.5f }.first { f -> f.all { it == 0f } } }
+        Unit
     }
 
     @Test fun un_archivo_danado_se_avisa_y_se_salta() {

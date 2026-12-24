@@ -14,6 +14,7 @@ import com.tonmeister.domain.playback.PlaybackController
 import com.tonmeister.domain.playback.PlaybackState
 import com.tonmeister.domain.playback.QueueItem
 import com.tonmeister.domain.playback.RepeatMode
+import com.tonmeister.domain.player.SpectrumMonitor
 import com.tonmeister.dsp.EqResponse
 import dagger.Binds
 import dagger.Module
@@ -172,6 +173,7 @@ class SessionPlaybackController @Inject constructor(
 interface PlaybackModule {
     @Binds fun controller(impl: SessionPlaybackController): PlaybackController
     @Binds fun monitor(impl: AudioEngine): AudioEngineMonitor
+    @Binds fun spectrum(impl: AudioEngine): SpectrumMonitor
 
     companion object {
         @Provides fun response(): ResponseCalculator = EqResponse

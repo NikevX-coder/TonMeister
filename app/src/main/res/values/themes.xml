@@ -1,5 +1,5 @@
 <resources>
-    <color name="tm_black">#080808</color>
+    <color name="tm_black">#0B0E13</color>
     <style name="Theme.Tonmeister" parent="android:Theme.Material.NoActionBar">
         <item name="android:windowBackground">@color/tm_black</item>
         <item name="android:windowSplashScreenBackground">@color/tm_black</item>

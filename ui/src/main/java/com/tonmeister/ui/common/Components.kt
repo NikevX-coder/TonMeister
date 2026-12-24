@@ -15,15 +15,19 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material.icons.outlined.Album
 import androidx.compose.material.icons.outlined.MoreVert
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Slider
+import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -88,8 +92,8 @@ fun MediaRow(
         Artwork(artwork, Modifier.size(48.dp), icon)
         Column(Modifier.weight(1f).padding(horizontal = 14.dp)) {
             Text(
-                title, maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.bodyLarge,
-                color = if (highlighted) TmColors.Brass else TmColors.White,
+                title, maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.titleMedium,
+                color = if (highlighted) TmColors.Cyan else TmColors.White,
             )
             Text(subtitle, maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.bodySmall, color = TmColors.GrayText)
         }
@@ -172,3 +176,15 @@ fun DataLine(label: String, value: String, valueWidth: Dp = 220.dp) {
         Text(value, Modifier.width(valueWidth), style = TechnicalText, color = TmColors.Silver, textAlign = TextAlign.End)
     }
 }
+
+/** Control deslizante fino, común a la reproducción, el espectro y Audio Lab. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun TmSlider(
+    value: Float, onValueChange: (Float) -> Unit, modifier: Modifier = Modifier, range: ClosedFloatingPointRange<Float> = 0f..1f,
+    enabled: Boolean = true, onFinished: (() -> Unit)? = null,
+) = Slider(
+    value = value, onValueChange = onValueChange, modifier = modifier, enabled = enabled, valueRange = range, onValueChangeFinished = onFinished,
+    thumb = { Box(Modifier.size(16.dp).background(if (enabled) TmColors.Cyan else TmColors.Gray, CircleShape)) },
+    track = { SliderDefaults.Track(it, Modifier.height(4.dp), enabled = enabled, drawStopIndicator = null, thumbTrackGapSize = 0.dp) },
+)

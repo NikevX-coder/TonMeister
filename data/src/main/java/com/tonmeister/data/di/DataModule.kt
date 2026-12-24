@@ -12,12 +12,14 @@ import com.tonmeister.data.db.TonmeisterDatabase
 import com.tonmeister.data.library.LibraryRepositoryImpl
 import com.tonmeister.data.library.LibraryScannerImpl
 import com.tonmeister.data.library.PlaylistRepositoryImpl
+import com.tonmeister.data.prefs.PlayerPreferencesImpl
 import com.tonmeister.data.prefs.QueueStoreImpl
 import com.tonmeister.domain.audio.AudioProfileRepository
 import com.tonmeister.domain.library.LibraryRepository
 import com.tonmeister.domain.library.LibraryScanner
 import com.tonmeister.domain.library.PlaylistRepository
 import com.tonmeister.domain.playback.QueueStore
+import com.tonmeister.domain.player.PlayerPreferences
 import dagger.Binds
 import dagger.Module
 import dagger.Provides
@@ -34,6 +36,7 @@ interface DataModule {
     @Binds fun scanner(impl: LibraryScannerImpl): LibraryScanner
     @Binds fun audioProfiles(impl: AudioProfileRepositoryImpl): AudioProfileRepository
     @Binds fun queue(impl: QueueStoreImpl): QueueStore
+    @Binds fun player(impl: PlayerPreferencesImpl): PlayerPreferences
 
     companion object {
         @Provides @Singleton

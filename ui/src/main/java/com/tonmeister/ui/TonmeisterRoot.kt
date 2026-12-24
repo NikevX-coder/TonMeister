@@ -58,6 +58,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.LifecycleResumeEffect
+import androidx.lifecycle.compose.LifecycleStartEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.compose.NavHost
@@ -67,6 +68,7 @@ import androidx.navigation.compose.rememberNavController
 import com.tonmeister.domain.model.GroupKind
 import com.tonmeister.domain.model.Track
 import com.tonmeister.domain.playback.PlaybackError
+import com.tonmeister.domain.player.MusicSource
 import com.tonmeister.ui.audiolab.AudioLabScreen
 import com.tonmeister.ui.common.SheetAction
 import com.tonmeister.ui.common.TrackSheet
@@ -83,9 +85,11 @@ import com.tonmeister.ui.nav.TopDestination
 import com.tonmeister.ui.player.MiniPlayer
 import com.tonmeister.ui.player.NowPlayingButton
 import com.tonmeister.ui.player.NowPlayingScreen
+import com.tonmeister.ui.player.PlayerViewModel
 import com.tonmeister.ui.player.QueueScreen
 import com.tonmeister.ui.settings.FoldersScreen
 import com.tonmeister.ui.settings.SettingsScreen
+import com.tonmeister.ui.spotify.SpotifySearchScreen
 import com.tonmeister.ui.theme.TmColors
 import com.tonmeister.ui.theme.TonmeisterTheme
 import kotlinx.coroutines.launch
@@ -94,10 +98,12 @@ private const val SEARCH = "search"
 private const val FOLDERS = "folders"
 private const val QUEUE = "queue"
 private const val LYRICS = "lyrics"
+private const val SPOTIFY_SEARCH = "spotify_search"
 
 @Composable
 fun TonmeisterRoot() = TonmeisterTheme {
     val app: AppViewModel = hiltViewModel()
+    val player: PlayerViewModel = hiltViewModel()
     val nav = rememberNavController()
     val entry by nav.currentBackStackEntryAsState()
     val route = entry?.destination?.route
@@ -124,16 +130,18 @@ fun TonmeisterRoot() = TonmeisterTheme {
     LaunchedEffect(route) { TopDestination.entries.find { it.route == route }?.let { section = it } }
     fun selected(d: TopDestination) = section == d && route != PLAYER
     fun openPlayer() = nav.navigate(PLAYER) { launchSingleTop = true }
-    val search: () -> Unit = { nav.navigate(SEARCH) { launchSingleTop = true } }
+    // La búsqueda es la de la fuente que se está viendo.
+    val search: () -> Unit = { nav.navigate(if (player.prefs.value?.source == MusicSource.SPOTIFY) SPOTIFY_SEARCH else SEARCH) { launchSingleTop = true } }
 
     PlaybackErrorMessages(app, snackbar)
+    SpotifyConnection(player)
     // Con poca altura (teléfono en horizontal) la barra inferior ocuparía casi la mitad de la pantalla.
     val rail = with(LocalDensity.current) { LocalWindowInfo.current.containerSize.height.toDp() } < 480.dp
     Row(Modifier.fillMaxSize().background(TmColors.Black)) {
         if (rail) NavigationRail(containerColor = TmColors.BlackSoft) {
             Column(Modifier.fillMaxHeight().verticalScroll(rememberScrollState()), Arrangement.SpaceEvenly) {
                 TopDestination.entries.forEach { d ->
-                    if (d.ordinal == TopDestination.entries.size / 2) NowPlayingButton(app, route == PLAYER, Modifier.align(Alignment.CenterHorizontally).padding(vertical = 4.dp), ::openPlayer)
+                    if (d.ordinal == TopDestination.entries.size / 2) NowPlayingButton(app, player, route == PLAYER, Modifier.align(Alignment.CenterHorizontally).padding(vertical = 4.dp), ::openPlayer)
                     NavigationRailItem(selected(d), { goTop(d) }, { Icon(d.icon, contentDescription = null) }, label = { Text(stringResource(d.label), maxLines = 1) })
                 }
             }
@@ -143,11 +151,11 @@ fun TonmeisterRoot() = TonmeisterTheme {
             snackbarHost = { SnackbarHost(snackbar) },
             bottomBar = {
                 Column(if (rail) Modifier.navigationBarsPadding() else Modifier) {
-                    if (route != PLAYER) MiniPlayer(app, ::openPlayer)
+                    if (route != PLAYER) MiniPlayer(app, player, ::openPlayer)
                     if (!rail) NavigationBar {
                         TopDestination.entries.forEach { d ->
                             if (d.ordinal == TopDestination.entries.size / 2) {
-                                Box(Modifier.weight(1f), Alignment.Center) { NowPlayingButton(app, route == PLAYER, onClick = ::openPlayer) }
+                                Box(Modifier.weight(1f), Alignment.Center) { NowPlayingButton(app, player, route == PLAYER, onClick = ::openPlayer) }
                             }
                             NavigationBarItem(
                                 selected(d), { goTop(d) }, { Icon(d.icon, contentDescription = null) },
@@ -163,18 +171,22 @@ fun TonmeisterRoot() = TonmeisterTheme {
                 enterTransition = { Motion.enter(this, pop = false) }, exitTransition = { Motion.exit(this, pop = false) },
                 popEnterTransition = { Motion.enter(this, pop = true) }, popExitTransition = { Motion.exit(this, pop = true) },
             ) {
-                composable(TopDestination.HOME.route) { WithSearch(search) { HomeScreen(app, access, { menu = it }) } }
-                composable(TopDestination.LIBRARY.route) { WithSearch(search) { LibraryScreen(app, access, ::open, { menu = it }) } }
+                composable(TopDestination.HOME.route) { WithSearch(search) { HomeScreen(app, player, access, { menu = it }) } }
+                composable(TopDestination.LIBRARY.route) { WithSearch(search) { LibraryScreen(app, player, access, ::open, { menu = it }) } }
                 composable(SEARCH) { SearchScreen(app, { nav.popBackStack() }, ::open, { menu = it }) }
                 composable(TopDestination.AUDIO_LAB.route) { AudioLabScreen() }
                 composable(TopDestination.SETTINGS.route) { SettingsScreen(app, access, { nav.navigate(FOLDERS) }) }
                 composable(FOLDERS) { FoldersScreen(access, { nav.popBackStack() }) }
                 composable("detail/{kind}/{arg}") { DetailScreen(app, { nav.popBackStack() }, ::open, { menu = it }) }
                 composable(PLAYER) {
-                    NowPlayingScreen(app, { nav.popBackStack() }, { nav.navigate(QUEUE) }, { goTop(TopDestination.AUDIO_LAB) }, { menu = it }) {
+                    NowPlayingScreen(
+                        app, player, { nav.popBackStack() }, { nav.navigate(QUEUE) }, { goTop(TopDestination.AUDIO_LAB) }, { menu = it },
+                        { nav.navigate(SPOTIFY_SEARCH) { launchSingleTop = true } },
+                    ) {
                         IconButton({ nav.navigate(LYRICS) }) { Icon(Icons.Outlined.Lyrics, stringResource(R.string.lyrics), tint = TmColors.Silver) }
                     }
                 }
+                composable(SPOTIFY_SEARCH) { SpotifySearchScreen({ nav.popBackStack() }) }
                 composable(LYRICS) { LyricsScreen({ nav.popBackStack() }) }
                 composable("edit/{id}") { EditScreen({ nav.popBackStack() }) }
                 composable(QUEUE) { QueueScreen(app) { nav.popBackStack() } }
@@ -188,13 +200,23 @@ fun TonmeisterRoot() = TonmeisterTheme {
     }
 }
 
+/** Solo hay enlace con Spotify mientras es la fuente elegida y la aplicación está a la vista. */
+@Composable
+private fun SpotifyConnection(player: PlayerViewModel) {
+    val prefs by player.prefs.collectAsStateWithLifecycle()
+    if (prefs?.source == MusicSource.SPOTIFY) LifecycleStartEffect(Unit) {
+        player.spotify.attach()
+        onStopOrDispose { player.spotify.detach() }
+    }
+}
+
 /** Búsqueda flotante de Inicio y Biblioteca. Las listas dejan [SearchClearance] al final para no quedar tapadas. */
 @Composable
 private fun WithSearch(onSearch: () -> Unit, content: @Composable () -> Unit) = Box(Modifier.fillMaxSize()) {
     content()
     FloatingActionButton(
         onSearch, Modifier.align(Alignment.BottomEnd).padding(16.dp), shape = CircleShape,
-        containerColor = TmColors.Brass, contentColor = TmColors.Black,
+        containerColor = TmColors.GraphiteHigh, contentColor = TmColors.Cyan,
     ) { Icon(Icons.Outlined.Search, stringResource(R.string.nav_search)) }
 }
 

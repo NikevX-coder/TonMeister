@@ -1,6 +1,7 @@
 package com.tonmeister.player
 
 import com.tonmeister.integrations.ApiClient
+import com.tonmeister.integrations.SpotifyConfig
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
@@ -17,4 +18,7 @@ object AppModule {
     @Provides
     @Named("repository")
     fun repository(): String = BuildConfig.REPOSITORY
+
+    @Provides
+    fun spotify() = SpotifyConfig(BuildConfig.SPOTIFY_CLIENT_ID)
 }

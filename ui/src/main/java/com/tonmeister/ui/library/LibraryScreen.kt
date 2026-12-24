@@ -11,11 +11,14 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.material.icons.Icons
@@ -29,14 +32,15 @@ import androidx.compose.material.icons.outlined.PlayArrow
 import androidx.compose.material.icons.outlined.Shuffle
 import androidx.compose.material.icons.outlined.Tag
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.PrimaryScrollableTabRow
-import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -56,6 +60,7 @@ import com.tonmeister.domain.model.Artist
 import com.tonmeister.domain.model.DuplicateReason
 import com.tonmeister.domain.model.GroupKind
 import com.tonmeister.domain.model.Track
+import com.tonmeister.domain.player.MusicSource
 import com.tonmeister.ui.AppViewModel
 import com.tonmeister.ui.LibraryViewModel
 import com.tonmeister.ui.R
@@ -68,6 +73,11 @@ import com.tonmeister.ui.common.NameDialog
 import com.tonmeister.ui.common.SearchClearance
 import com.tonmeister.ui.common.TrackRow
 import com.tonmeister.ui.common.rememberGroupImageTarget
+import com.tonmeister.ui.player.PlayerViewModel
+import com.tonmeister.ui.player.SourceSelector
+import com.tonmeister.ui.spotify.SpotifyConnect
+import com.tonmeister.ui.spotify.SpotifyLibrary
+import com.tonmeister.ui.theme.ItemTitle
 import com.tonmeister.ui.theme.TmColors
 import kotlinx.coroutines.launch
 
@@ -79,6 +89,7 @@ private enum class LibraryTab(val label: Int) {
 @Composable
 fun LibraryScreen(
     app: AppViewModel,
+    player: PlayerViewModel,
     access: MusicAccess,
     onOpen: (GroupKind, String) -> Unit,
     onTrackMenu: (Track) -> Unit,
@@ -89,10 +100,18 @@ fun LibraryScreen(
     val scan by app.scan.collectAsStateWithLifecycle()
     var image by rememberGroupImageTarget()
     val bottom = PaddingValues(bottom = SearchClearance)
+    val prefs by player.prefs.collectAsStateWithLifecycle()
     Column(Modifier.fillMaxSize()) {
-        PrimaryScrollableTabRow(pager.currentPage, edgePadding = 8.dp, containerColor = TmColors.Black) {
-            LibraryTab.entries.forEachIndexed { i, tab ->
-                Tab(pager.currentPage == i, { scope.launch { pager.animateScrollToPage(i) } }, text = { Text(stringResource(tab.label)) }, selectedContentColor = TmColors.White, unselectedContentColor = TmColors.GrayText)
+        SourceSelector(player, Modifier.padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 4.dp))
+        if (prefs?.source == MusicSource.SPOTIFY) return@Column SpotifyLibrary({ SpotifyConnect(player.spotify) })
+        val filters = rememberLazyListState()
+        LaunchedEffect(pager.currentPage) { filters.animateScrollToItem((pager.currentPage - 1).coerceAtLeast(0)) }
+        LazyRow(Modifier.fillMaxWidth(), filters, PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+            itemsIndexed(LibraryTab.entries) { i, tab ->
+                FilterChip(
+                    pager.currentPage == i, { scope.launch { pager.animateScrollToPage(i) } }, { Text(stringResource(tab.label)) }, border = null,
+                    colors = FilterChipDefaults.filterChipColors(labelColor = TmColors.GrayText, selectedContainerColor = TmColors.GraphiteHigh, selectedLabelColor = TmColors.Cyan),
+                )
             }
         }
         ScanBanner(scan)
@@ -116,25 +135,14 @@ fun LibraryScreen(
                     LibraryTab.ARTISTS -> {
                         val artists by vm.artists.collectAsStateWithLifecycle()
                         Content(artists) { list ->
-                            LazyColumn(contentPadding = bottom) {
-                                items(list, { it.id }) { a ->
-                                    ArtistRow(a, { image = GroupImageTarget(GroupKind.ARTIST, a.id.toString(), a.name) }) { onOpen(GroupKind.ARTIST, a.id.toString()) }
-                                }
-                            }
+                            TileGrid(list, { it.id }, { image = GroupImageTarget(GroupKind.ARTIST, it.id.toString(), it.name) }, { onOpen(GroupKind.ARTIST, it.id.toString()) }) { Tile(it.name, artistDetail(it), it.imagePath, GroupKind.ARTIST) }
                         }
                     }
                     LibraryTab.PLAYLISTS -> Playlists(app, { image = it }) { onOpen(GroupKind.PLAYLIST, it.toString()) }
                     LibraryTab.GENRES -> {
                         val genres by vm.genres.collectAsStateWithLifecycle()
                         Content(genres) { list ->
-                            LazyColumn(contentPadding = bottom) {
-                                items(list, { it.name }) { g ->
-                                    MediaRow(
-                                        g.name, tracksLabel(g.trackCount), g.artworkPath, { onOpen(GroupKind.GENRE, g.name) }, icon = groupIcon(GroupKind.GENRE),
-                                        onMenu = { image = GroupImageTarget(GroupKind.GENRE, g.name, g.name) }, menuIcon = Icons.Outlined.Image, menuLabel = R.string.image_change,
-                                    )
-                                }
-                            }
+                            TileGrid(list, { it.name }, { image = GroupImageTarget(GroupKind.GENRE, it.name, it.name) }, { onOpen(GroupKind.GENRE, it.name) }) { Tile(it.name, tracksLabel(it.trackCount), it.artworkPath, GroupKind.GENRE) }
                         }
                     }
                     LibraryTab.FOLDERS -> {
@@ -202,29 +210,40 @@ fun TrackList(tracks: List<Track>?, app: AppViewModel, onMenu: (Track) -> Unit) 
     }
 }
 
+/** Cuadrícula común a álbumes, artistas, géneros y playlists. Una pulsación larga cambia la imagen. */
 @Composable
-fun AlbumGrid(albums: List<Album>, onImage: (Album) -> Unit, onClick: (Album) -> Unit) = LazyVerticalGrid(
-    GridCells.Adaptive(150.dp), Modifier.fillMaxSize(), contentPadding = PaddingValues(start = 16.dp, top = 16.dp, end = 16.dp, bottom = SearchClearance),
-    horizontalArrangement = Arrangement.spacedBy(14.dp), verticalArrangement = Arrangement.spacedBy(18.dp),
+fun <T> TileGrid(
+    list: List<T>, key: (T) -> Any, onImage: (T) -> Unit, onClick: (T) -> Unit, header: (@Composable () -> Unit)? = null, tile: @Composable (T) -> Unit,
+) = LazyVerticalGrid(
+    GridCells.Adaptive(150.dp), Modifier.fillMaxSize(), contentPadding = PaddingValues(start = 16.dp, top = 12.dp, end = 16.dp, bottom = SearchClearance),
+    horizontalArrangement = Arrangement.spacedBy(16.dp), verticalArrangement = Arrangement.spacedBy(20.dp),
 ) {
-    items(albums, { it.id }) { a ->
-        Column(Modifier.combinedClickable(onLongClickLabel = stringResource(R.string.image_change), onLongClick = { onImage(a) }) { onClick(a) }) {
-            Artwork(a.artworkPath, Modifier.fillMaxWidth().aspectRatio(1f))
-            Text(a.title, Modifier.padding(top = 8.dp), maxLines = 1, overflow = TextOverflow.Ellipsis)
-            Text(
-                listOfNotNull(a.artist ?: stringResource(R.string.various_artists), a.year?.toString()).joinToString(" · "),
-                maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.bodySmall, color = TmColors.GrayText,
-            )
-        }
+    if (header != null) item(span = { GridItemSpan(maxLineSpan) }) { header() }
+    items(list, key) { t ->
+        Box(Modifier.combinedClickable(onLongClickLabel = stringResource(R.string.image_change), onLongClick = { onImage(t) }) { onClick(t) }) { tile(t) }
     }
 }
 
 @Composable
+fun Tile(title: String, detail: String, image: Any?, kind: GroupKind) = Column(Modifier.fillMaxWidth()) {
+    Artwork(image, Modifier.fillMaxWidth().aspectRatio(1f), groupIcon(kind))
+    Text(title, Modifier.padding(top = 10.dp), maxLines = 1, overflow = TextOverflow.Ellipsis, style = ItemTitle)
+    Text(detail, maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.bodySmall, color = TmColors.GrayText)
+}
+
+@Composable
+fun AlbumGrid(albums: List<Album>, onImage: (Album) -> Unit, onClick: (Album) -> Unit) = TileGrid(albums, { it.id }, onImage, onClick) { a ->
+    Tile(a.title, listOfNotNull(a.artist ?: stringResource(R.string.various_artists), a.year?.toString()).joinToString(" · "), a.artworkPath, GroupKind.ALBUM)
+}
+
+@Composable
+private fun artistDetail(artist: Artist) = listOfNotNull(
+    artist.albumCount.takeIf { it > 0 }?.let { pluralStringResource(R.plurals.n_albums, it, it) }, tracksLabel(artist.trackCount),
+).joinToString(" · ")
+
+@Composable
 fun ArtistRow(artist: Artist, onImage: (() -> Unit)? = null, onClick: () -> Unit) = MediaRow(
-    artist.name,
-    listOfNotNull(
-        artist.albumCount.takeIf { it > 0 }?.let { pluralStringResource(R.plurals.n_albums, it, it) }, tracksLabel(artist.trackCount),
-    ).joinToString(" · "),
+    artist.name, artistDetail(artist),
     artist.imagePath, onClick, icon = groupIcon(GroupKind.ARTIST), onMenu = onImage, menuIcon = Icons.Outlined.Image, menuLabel = R.string.image_change,
 )
 
@@ -232,20 +251,17 @@ fun ArtistRow(artist: Artist, onImage: (() -> Unit)? = null, onClick: () -> Unit
 private fun Playlists(app: AppViewModel, onImage: (GroupImageTarget) -> Unit, onOpen: (Long) -> Unit) {
     val playlists by app.playlists.collectAsStateWithLifecycle()
     var naming by remember { mutableStateOf(false) }
-    LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = SearchClearance)) {
-        item {
-            TextButton({ naming = true }, Modifier.padding(8.dp)) {
-                Icon(Icons.Outlined.Add, null)
-                Text(stringResource(R.string.playlist_new), Modifier.padding(start = 8.dp))
+    TileGrid(
+        playlists.orEmpty(), { it.id }, { onImage(GroupImageTarget(GroupKind.PLAYLIST, it.id.toString(), it.name)) }, { onOpen(it.id) },
+        header = {
+            Row {
+                TextButton({ naming = true }) {
+                    Icon(Icons.Outlined.Add, null)
+                    Text(stringResource(R.string.playlist_new), Modifier.padding(start = 8.dp))
+                }
             }
-        }
-        items(playlists.orEmpty(), { it.id }) { p ->
-            MediaRow(
-                p.name, tracksLabel(p.trackCount), p.artworkPath, { onOpen(p.id) }, icon = groupIcon(GroupKind.PLAYLIST),
-                onMenu = { onImage(GroupImageTarget(GroupKind.PLAYLIST, p.id.toString(), p.name)) }, menuIcon = Icons.Outlined.Image, menuLabel = R.string.image_change,
-            )
-        }
-    }
+        },
+    ) { Tile(it.name, tracksLabel(it.trackCount), it.artworkPath, GroupKind.PLAYLIST) }
     if (naming) NameDialog(stringResource(R.string.playlist_new), stringResource(R.string.playlist_name), onDismiss = { naming = false }) {
         app.createPlaylist(it)
         naming = false
@@ -261,7 +277,7 @@ private fun Duplicates(app: AppViewModel, vm: LibraryViewModel, onMenu: (Track) 
                 item(key = "g$g") {
                     Text(
                         stringResource(if (group.reason == DuplicateReason.SAME_FILE_CONTENT) R.string.dup_exact else R.string.dup_recording),
-                        Modifier.padding(start = 16.dp, top = 16.dp, bottom = 4.dp), color = TmColors.Brass, style = MaterialTheme.typography.labelLarge,
+                        Modifier.padding(start = 16.dp, top = 16.dp, bottom = 4.dp), color = TmColors.Cyan, style = MaterialTheme.typography.labelLarge,
                     )
                 }
                 itemsIndexed(group.tracks, { _, t -> "$g-${t.id}" }) { i, t ->

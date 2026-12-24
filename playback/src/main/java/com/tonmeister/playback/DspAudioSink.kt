@@ -73,6 +73,7 @@ class DspAudioSink(sink: AudioSink, private val dsp: DspAudioProcessor) : Forwar
             // La primera muestra de salida corresponde a la primera de entrada; después se arrastra el retardo del limitador.
             outputTimeUs = if (started) presentationTimeUs - dsp.latencyUs else presentationTimeUs
             nextTimeUs = presentationTimeUs + frames * 1_000_000L / sampleRate
+            dsp.tap.begin(outputTimeUs)
             dsp.queueInput(buffer)
             started = true
             output = dsp.output
@@ -105,6 +106,10 @@ class DspAudioSink(sink: AudioSink, private val dsp: DspAudioProcessor) : Forwar
         if (drain()) super.playToEndOfStream()
     }
 
+    override fun getCurrentPositionUs(sourceEnded: Boolean): Long = super.getCurrentPositionUs(sourceEnded).also {
+        if (it != AudioSink.CURRENT_POSITION_NOT_SET) dsp.tap.heard(it)
+    }
+
     override fun isEnded() = output == null && super.isEnded()
 
     override fun hasPendingData() = output?.hasRemaining() == true || super.hasPendingData()
@@ -115,6 +120,7 @@ class DspAudioSink(sink: AudioSink, private val dsp: DspAudioProcessor) : Forwar
             apply(it)
         }
         super.flush()
+        dsp.tap.reset()
         restart()
     }
 

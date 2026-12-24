@@ -17,7 +17,13 @@ import com.tonmeister.data.online.MetadataRepositoryImpl
 import com.tonmeister.data.online.OnlineSettingsRepositoryImpl
 import com.tonmeister.data.online.RoomResponseCache
 import com.tonmeister.data.online.SecretBox
+import com.tonmeister.data.online.SpotifyTokenStoreImpl
+import com.tonmeister.data.prefs.PlayerPreferencesImpl
 import com.tonmeister.data.prefs.QueueStoreImpl
+import com.tonmeister.domain.player.MusicSource
+import com.tonmeister.domain.player.PlayerPrefs
+import com.tonmeister.domain.player.PlayerView
+import com.tonmeister.domain.spotify.SpotifyTokens
 import com.tonmeister.domain.lyrics.LyricsCandidate
 import com.tonmeister.domain.lyrics.LyricsLookup
 import com.tonmeister.domain.lyrics.LyricsProvider
@@ -237,5 +243,29 @@ class RepositoriesTest {
         assertNull(box.decrypt(box.encrypt("x").reversed()))
         settings.setAudioDbKey(null)
         assertFalse(settings.settings.first().hasAudioDbKey)
+    }
+
+    @Test fun las_credenciales_de_Spotify_se_guardan_cifradas_y_se_borran(): Unit = runBlocking {
+        val tokens = SpotifyTokenStoreImpl(store, SecretBox())
+        assertFalse(tokens.loggedIn.first())
+        tokens.save(SpotifyTokens("acceso-de-prueba", "refresco-de-prueba", 42))
+        assertTrue(tokens.loggedIn.first())
+        val saved = tokens.load()!!
+        assertEquals(listOf("acceso-de-prueba", "refresco-de-prueba", 42L), listOf(saved.access, saved.refresh, saved.expiresAtMs))
+        fun raw() = prefsFile.readBytes().decodeToString()
+        assertFalse("de-prueba" in raw())
+        tokens.save(null)
+        assertFalse(tokens.loggedIn.first())
+        assertNull(tokens.load())
+        assertFalse("spotify" in raw())
+    }
+
+    @Test fun el_modo_la_fuente_y_la_sensibilidad_se_recuerdan(): Unit = runBlocking {
+        val prefs = PlayerPreferencesImpl(store)
+        assertEquals(PlayerPrefs(), prefs.prefs.first())
+        prefs.setSource(MusicSource.SPOTIFY)
+        prefs.setView(PlayerView.SPECTRUM)
+        prefs.setSpectrumSensitivity(1.4f)
+        assertEquals(PlayerPrefs(MusicSource.SPOTIFY, PlayerView.SPECTRUM, 1f), PlayerPreferencesImpl(store).prefs.first())
     }
 }

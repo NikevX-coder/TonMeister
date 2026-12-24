@@ -12,7 +12,11 @@ import com.tonmeister.domain.metadata.CoverProvider
 import com.tonmeister.domain.metadata.MetadataProvider
 import com.tonmeister.domain.metadata.MetadataRepository
 import com.tonmeister.domain.metadata.OnlineSettingsRepository
+import com.tonmeister.data.online.SpotifyTokenStoreImpl
+import com.tonmeister.domain.spotify.SpotifyTokenStore
 import com.tonmeister.domain.update.ReleaseSource
+import com.tonmeister.integrations.SpotifyConfig
+import com.tonmeister.integrations.SpotifyWebApi
 import com.tonmeister.integrations.ApiClient
 import com.tonmeister.integrations.GitHubReleases
 import com.tonmeister.integrations.CoverArtArchiveProvider
@@ -34,6 +38,7 @@ import okhttp3.OkHttpClient
 interface OnlineModule {
     @Binds fun metadata(impl: MetadataRepositoryImpl): MetadataRepository
     @Binds fun lyrics(impl: LyricsRepositoryImpl): LyricsRepository
+    @Binds fun spotifyTokens(impl: SpotifyTokenStoreImpl): SpotifyTokenStore
     @Binds fun onlineSettings(impl: OnlineSettingsRepositoryImpl): OnlineSettingsRepository
 
     companion object {
@@ -50,6 +55,8 @@ interface OnlineModule {
         @Provides @Singleton fun musicBrainz(api: ApiClient): MetadataProvider = MusicBrainzProvider(api)
         @Provides @Singleton fun covers(api: ApiClient): CoverProvider = CoverArtArchiveProvider(api)
         @Provides @Singleton fun releases(api: ApiClient, @Named("repository") repository: String): ReleaseSource = GitHubReleases(api, repository)
+        @Provides @Singleton
+        fun spotify(api: ApiClient, config: SpotifyConfig, store: SpotifyTokenStore) = SpotifyWebApi(api, config, store)
         @Provides @Singleton fun lrclib(api: ApiClient): LyricsProvider = LrclibProvider(api)
         @Provides @Singleton
         fun audioDb(api: ApiClient, settings: OnlineSettingsRepositoryImpl): ArtistImageProvider = TheAudioDbProvider(api, settings::audioDbKey)

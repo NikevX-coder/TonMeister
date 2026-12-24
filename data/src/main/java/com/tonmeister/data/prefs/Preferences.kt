@@ -4,6 +4,7 @@ import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.floatPreferencesKey
 import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
@@ -13,6 +14,10 @@ import com.tonmeister.domain.library.FolderFilter
 import com.tonmeister.domain.playback.QueueStore
 import com.tonmeister.domain.playback.RepeatMode
 import com.tonmeister.domain.playback.SavedQueue
+import com.tonmeister.domain.player.MusicSource
+import com.tonmeister.domain.player.PlayerPreferences
+import com.tonmeister.domain.player.PlayerPrefs
+import com.tonmeister.domain.player.PlayerView
 import javax.inject.Inject
 import javax.inject.Singleton
 import kotlinx.coroutines.flow.Flow
@@ -64,4 +69,24 @@ class QueueStoreImpl @Inject constructor(
     override suspend fun saveModes(shuffle: Boolean, repeat: RepeatMode) {
         store.edit { it[this.shuffle] = shuffle; it[this.repeat] = repeat.name }
     }
+}
+
+@Singleton
+class PlayerPreferencesImpl @Inject constructor(private val store: DataStore<Preferences>) : PlayerPreferences {
+    private val source = stringPreferencesKey("player_source")
+    private val view = stringPreferencesKey("player_view")
+    private val sensitivity = floatPreferencesKey("spectrum_sensitivity")
+
+    override val prefs = store.data.map { p ->
+        val default = PlayerPrefs()
+        PlayerPrefs(
+            source = MusicSource.entries.find { it.name == p[source] } ?: default.source,
+            view = PlayerView.entries.find { it.name == p[view] } ?: default.view,
+            spectrumSensitivity = (p[sensitivity] ?: default.spectrumSensitivity).coerceIn(0f, 1f),
+        )
+    }.distinctUntilChanged()
+
+    override suspend fun setSource(source: MusicSource) { store.edit { it[this.source] = source.name } }
+    override suspend fun setView(view: PlayerView) { store.edit { it[this.view] = view.name } }
+    override suspend fun setSpectrumSensitivity(value: Float) { store.edit { it[sensitivity] = value.coerceIn(0f, 1f) } }
 }

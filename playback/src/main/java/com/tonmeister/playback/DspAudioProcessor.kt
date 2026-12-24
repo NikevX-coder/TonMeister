@@ -7,6 +7,7 @@ import androidx.media3.common.audio.BaseAudioProcessor
 import com.tonmeister.domain.audio.AudioSettings
 import com.tonmeister.dsp.DspEngine
 import com.tonmeister.dsp.FilterPlan
+import com.tonmeister.dsp.SpectrumTap
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
 
@@ -17,6 +18,8 @@ import java.nio.ByteOrder
 class DspAudioProcessor(initial: AudioSettings) : BaseAudioProcessor() {
     @Volatile private var settings = initial
     @Volatile private var engine: DspEngine? = null
+    /** Copia de solo lectura para el espectro. */
+    val tap = SpectrumTap()
     private var scratch = DoubleArray(0)
     private var skipFrames = 0
     private var random = 0x2545F491
@@ -112,6 +115,7 @@ class DspAudioProcessor(initial: AudioSettings) : BaseAudioProcessor() {
 
         val skipped = minOf(skipFrames, frames)
         skipFrames -= skipped
+        tap.write(scratch, skipped, frames, e.channels, e.sampleRate)
         write(skipped * e.channels, frames * e.channels, dither = !e.isTransparent)
     }
 

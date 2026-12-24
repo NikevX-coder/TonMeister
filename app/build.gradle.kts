@@ -11,6 +11,12 @@ plugins {
 val keystoreFile = rootProject.file("keystore.properties")
 val keystore = Properties().apply { if (keystoreFile.exists()) keystoreFile.inputStream().use(::load) }
 
+// El Client ID propio va en secrets.properties, que Git ignora; -P o gradle.properties tienen prioridad.
+val spotifyClientId = providers.gradleProperty("tonmeister.spotify.clientId").getOrElse("").trim().ifEmpty {
+    val secrets = providers.fileContents(rootProject.layout.projectDirectory.file("secrets.properties")).asText.orNull.orEmpty()
+    Properties().apply { load(secrets.reader()) }.getProperty("tonmeister.spotify.clientId", "").trim()
+}
+
 android {
     namespace = "com.tonmeister.player"
     compileSdk = 36
@@ -19,14 +25,15 @@ android {
         applicationId = "com.tonmeister.player"
         minSdk = 35
         targetSdk = 36
-        versionCode = 2
-        versionName = "0.2.0"
+        versionCode = 3
+        versionName = "0.3.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         buildConfigField(
             "String",
             "CONTACT",
             "\"${providers.gradleProperty("tonmeister.contact").getOrElse("")}\"",
         )
+        buildConfigField("String", "SPOTIFY_CLIENT_ID", "\"${spotifyClientId}\"")
         buildConfigField("String", "REPOSITORY", "\"${providers.gradleProperty("tonmeister.repository").get()}\"")
     }
 
@@ -77,6 +84,7 @@ dependencies {
     implementation(project(":data"))
     implementation(project(":integrations"))
     implementation(project(":playback"))
+    implementation(project(":spotify"))
     implementation(libs.androidx.work)
     implementation(libs.androidx.hilt.work)
     implementation(libs.androidx.core)

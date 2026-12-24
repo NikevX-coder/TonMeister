@@ -91,19 +91,24 @@ class ApiClient(
 
     suspend fun bytes(limiter: RateLimiter, url: HttpUrl): Remote<ByteArray> = fetch(limiter, url, MAX_IMAGE)
 
+    /** Petición con cabeceras o cuerpo propios. No pasa por la caché. */
+    suspend fun send(limiter: RateLimiter, request: Request.Builder): Remote<ByteArray> = fetch(limiter, request, MAX_JSON)
+
+    private suspend fun fetch(limiter: RateLimiter, url: HttpUrl, maxBytes: Long) = fetch(limiter, Request.Builder().url(url), maxBytes)
+
     /** MusicBrainz rechaza a menudo una petición aislada y pide esperar un segundo: se reintenta una sola vez. */
-    private suspend fun fetch(limiter: RateLimiter, url: HttpUrl, maxBytes: Long): Remote<ByteArray> {
-        val first = attempt(limiter, url, maxBytes)
+    private suspend fun fetch(limiter: RateLimiter, request: Request.Builder, maxBytes: Long): Remote<ByteArray> {
+        val first = attempt(limiter, request, maxBytes)
         val wait = (first as? Remote.Failure)?.takeIf { it.reason == Reason.RATE_LIMITED }?.retryAfterSeconds ?: return first
         if (wait > MAX_WAIT_S) return first
         delay((limiter.blockedSeconds() ?: 0) * 1000)
-        return attempt(limiter, url, maxBytes)
+        return attempt(limiter, request, maxBytes)
     }
 
-    private suspend fun attempt(limiter: RateLimiter, url: HttpUrl, maxBytes: Long): Remote<ByteArray> {
+    private suspend fun attempt(limiter: RateLimiter, builder: Request.Builder, maxBytes: Long): Remote<ByteArray> {
         limiter.blockedSeconds()?.let { return Remote.Failure(Reason.RATE_LIMITED, it) }
         limiter.acquire()
-        val request = Request.Builder().url(url).header("User-Agent", userAgent).build()
+        val request = builder.header("User-Agent", userAgent).build()
         return http.newCall(request).await(maxBytes) { response ->
             val retry = response.header("Retry-After")?.toLongOrNull()?.coerceIn(1, 3600)
             when (response.code) {

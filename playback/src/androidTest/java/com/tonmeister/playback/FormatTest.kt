@@ -67,7 +67,7 @@ class FormatTest(private val file: String, private val hz: Double, private val r
 
     private class Result(val capture: Capture, val error: PlaybackException?, val supported: Boolean)
 
-    private fun play(settings: AudioSettings, files: List<String> = listOf(file)): Result {
+    private fun play(settings: AudioSettings, spectrum: Boolean = false, files: List<String> = listOf(file)): Result {
         val instrumentation = InstrumentationRegistry.getInstrumentation()
         val done = CountDownLatch(1)
         var error: PlaybackException? = null
@@ -79,7 +79,7 @@ class FormatTest(private val file: String, private val hz: Double, private val r
                 override fun buildAudioSink(context: Context, enableFloatOutput: Boolean, enableAudioOutputPlaybackParams: Boolean): AudioSink =
                     DspAudioSink(
                         Capture(DefaultAudioSink.Builder(context).setEnableFloatOutput(enableFloatOutput).build()).also { capture = it },
-                        DspAudioProcessor(settings),
+                        DspAudioProcessor(settings).also { if (spectrum) it.tap.enable() },
                     )
             }.setEnableAudioFloatOutput(true)
             player = ExoPlayer.Builder(instrumentation.context, renderers).build()
@@ -130,15 +130,18 @@ class FormatTest(private val file: String, private val hz: Double, private val r
 
     @Test fun reference_entrega_el_PCM_original_sin_cambios() {
         assumeTrue(file == "wav_16_44.wav")
-        val r = play(AudioSettings(mode = AudioMode.REFERENCE))
         val wav = TestMedia.asset(file)
-        assertArrayEquals(wav.copyOfRange(wav.size - 3 * rate * 4, wav.size), r.capture.bytes.toByteArray())
+        // También con el espectro analizando: solo lee.
+        for (spectrum in listOf(false, true)) {
+            val r = play(AudioSettings(mode = AudioMode.REFERENCE), spectrum)
+            assertArrayEquals(wav.copyOfRange(wav.size - 3 * rate * 4, wav.size), r.capture.bytes.toByteArray())
+        }
     }
 
     /** La cola del limitador de cada pista sale antes de reconfigurar la salida para la siguiente. */
     @Test fun el_cambio_de_pista_no_pierde_ni_agrega_muestras() {
         assumeTrue(file == "flac_16_44.flac")
-        val r = play(AudioSettings(preampDb = -3.0), listOf(file, "duplicado.flac", "wav_24_48.wav", "wav_16_44.wav"))
+        val r = play(AudioSettings(preampDb = -3.0), files = listOf(file, "duplicado.flac", "wav_24_48.wav", "wav_16_44.wav"))
         assertNull(r.error)
         assertEquals(mapOf(44_100 to 3 * 3 * 44_100, 48_000 to 3 * 48_000), r.capture.framesByRate)
     }

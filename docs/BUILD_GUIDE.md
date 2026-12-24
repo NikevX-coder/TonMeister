@@ -31,12 +31,41 @@ $env:ANDROID_HOME = "$env:LOCALAPPDATA\Android\Sdk"
 - Debug: `app/build/outputs/apk/debug/app-debug.apk`
 - Release: `app/build/outputs/apk/release/app-release-unsigned.apk`. **Sin firmar no se puede instalar.**
 
+## Configurar Spotify
+
+Sin este paso todo lo demás funciona y la fuente Spotify aparece como no configurada.
+
+1. En el [panel de desarrolladores de Spotify](https://developer.spotify.com/dashboard), crea una aplicación con **Web API** y **Android SDK**.
+2. Registra exactamente esta dirección de retorno: `tonmeister://spotify-callback`
+3. Añade el paquete `com.tonmeister.player` y la huella SHA-1 de **cada** clave con la que firmes. La de depuración se obtiene con:
+
+```powershell
+& "$env:JAVA_HOME\bin\keytool.exe" -list -v -keystore "$HOME\.android\debug.keystore" -alias androiddebugkey -storepass android
+```
+
+4. En «User Management», añade las cuentas que vayan a probarla.
+5. Crea `secrets.properties` en la raíz del proyecto (Git lo ignora) con tu **Client ID** y compila:
+
+```properties
+tonmeister.spotify.clientId=TU_CLIENT_ID
+```
+
+También vale solo para una compilación:
+
+```powershell
+.\gradlew.bat assembleDebug "-Ptonmeister.spotify.clientId=TU_CLIENT_ID"
+```
+
+- **No uses el Client Secret:** la aplicación no lo necesita y se podría extraer del APK.
+- **En el teléfono** hace falta la aplicación de Spotify con la sesión iniciada.
+- **App Remote 0.8.0** no está en Maven. Gradle lo descarga de las [versiones oficiales](https://github.com/spotify/android-sdk/releases); no se copia al repositorio.
+
 ## Probar
 
 Unitarias y lint:
 
 ```powershell
-.\gradlew.bat test :app:lintDebug
+.\gradlew.bat test lint
 ```
 
 Instrumentadas, con un **emulador**:

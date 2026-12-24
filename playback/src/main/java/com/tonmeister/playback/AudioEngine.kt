@@ -21,6 +21,8 @@ import com.tonmeister.domain.audio.DspMeters
 import com.tonmeister.domain.audio.OutputDevice
 import com.tonmeister.domain.audio.OutputDiagnostics
 import com.tonmeister.domain.audio.PcmFormat
+import com.tonmeister.domain.player.SpectrumMonitor
+import com.tonmeister.dsp.SpectrumAnalyzer
 import dagger.hilt.android.qualifiers.ApplicationContext
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -32,6 +34,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
@@ -40,7 +43,7 @@ import kotlinx.coroutines.launch
 class AudioEngine @Inject constructor(
     @ApplicationContext private val context: Context,
     private val profiles: AudioProfileRepository,
-) : AudioEngineMonitor {
+) : AudioEngineMonitor, SpectrumMonitor {
     val processor = DspAudioProcessor(AudioSettings())
     private val audio = context.getSystemService(AudioManager::class.java)
     private val _diagnostics = MutableStateFlow(OutputDiagnostics())
@@ -59,6 +62,35 @@ class AudioEngine @Inject constructor(
             p.requestMeterReset()
             delay(80)
         }
+    }
+
+    override fun frames(sensitivity: () -> Float) = flow {
+        val tap = processor.tap
+        val analyzer = SpectrumAnalyzer()
+        val samples = FloatArray(SpectrumAnalyzer.SIZE)
+        tap.enable()
+        try {
+            var last = System.nanoTime()
+            emit(analyzer.levels.copyOf())
+            while (true) {
+                val sounding = tap.read(samples)
+                val now = System.nanoTime()
+                // En pausa, con las barras ya vacías, basta con mirar de vez en cuando si vuelve a sonar.
+                if (!sounding && analyzer.isSilent) delay(IDLE_MS) else {
+                    analyzer.update(samples.takeIf { sounding }, tap.sampleRate, sensitivity(), (now - last) * 1e-9)
+                    emit(analyzer.levels.copyOf())
+                    delay(FRAME_MS)
+                }
+                last = now
+            }
+        } finally {
+            tap.disable()
+        }
+    }.flowOn(Dispatchers.Default)
+
+    private companion object {
+        const val FRAME_MS = 25L
+        const val IDLE_MS = 200L
     }
 
     private fun db(linear: Double) = if (linear <= 1e-7) Double.NEGATIVE_INFINITY else 20 * log10(linear)

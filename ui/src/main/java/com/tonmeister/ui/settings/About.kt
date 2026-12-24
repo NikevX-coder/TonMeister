@@ -78,28 +78,29 @@ internal fun AboutSection(vm: SettingsViewModel) {
         is UpdateState.Failed -> remoteMessage(u.reason)
     }
 
-    Group(R.string.update_group)
-    val check: (() -> Unit)? = if (update == UpdateState.Checking) null else { { vm.checkUpdate(version) } }
-    Item(
-        Icons.Outlined.SystemUpdate, stringResource(R.string.update_check), detail,
-        trailing = if (update == UpdateState.Checking) { { CircularProgressIndicator() } } else null, onClick = check,
-    )
-    (update as? UpdateState.Available)?.release?.let { r ->
-        Column(Modifier.padding(start = 56.dp, end = 16.dp, bottom = 8.dp)) {
-            if (r.notes.isNotEmpty()) Text(r.notes, maxLines = 8, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.bodySmall, color = TmColors.Silver)
-            Button({ open(r.apkUrl) }, Modifier.padding(top = 8.dp)) { Text(stringResource(R.string.update_download, Formatter.formatShortFileSize(context, r.sizeBytes))) }
-            TextButton({ open(r.pageUrl) }) { Text(stringResource(R.string.update_notes)) }
-            Text(stringResource(R.string.update_install_hint), style = MaterialTheme.typography.bodySmall, color = TmColors.GrayText)
+    Panel(R.string.update_group) {
+        val check: (() -> Unit)? = if (update == UpdateState.Checking) null else { { vm.checkUpdate(version) } }
+        Item(
+            Icons.Outlined.SystemUpdate, stringResource(R.string.update_check), detail,
+            trailing = if (update == UpdateState.Checking) { { CircularProgressIndicator() } } else null, onClick = check,
+        )
+        (update as? UpdateState.Available)?.release?.let { r ->
+            Column(Modifier.padding(start = 56.dp, end = 16.dp, bottom = 8.dp)) {
+                if (r.notes.isNotEmpty()) Text(r.notes, maxLines = 8, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.bodySmall, color = TmColors.Silver)
+                Button({ open(r.apkUrl) }, Modifier.padding(top = 8.dp)) { Text(stringResource(R.string.update_download, Formatter.formatShortFileSize(context, r.sizeBytes))) }
+                TextButton({ open(r.pageUrl) }) { Text(stringResource(R.string.update_notes)) }
+                Text(stringResource(R.string.update_install_hint), style = MaterialTheme.typography.bodySmall, color = TmColors.GrayText)
+            }
         }
     }
-
-    Group(R.string.set_about)
-    Wordmark(Modifier.padding(16.dp))
-    Text(stringResource(R.string.about_version, version), Modifier.padding(horizontal = 16.dp))
-    Text(stringResource(R.string.about_developer), Modifier.padding(horizontal = 16.dp, vertical = 4.dp), color = TmColors.Silver)
-    if (noBrowser) Text(stringResource(R.string.no_browser), Modifier.padding(horizontal = 16.dp), color = TmColors.Alert)
-    val link: @Composable () -> Unit = { Icon(Icons.AutoMirrored.Outlined.OpenInNew, null, tint = TmColors.GrayText) }
-    Item(Icons.Outlined.Code, stringResource(R.string.about_github), vm.repositoryUrl.removePrefix("https://"), link) { open(vm.repositoryUrl) }
-    Item(Icons.Outlined.NewReleases, stringResource(R.string.about_releases), null, link) { open("${vm.repositoryUrl}/releases") }
-    Item(Icons.Outlined.BugReport, stringResource(R.string.about_issues), null, link) { open("${vm.repositoryUrl}/issues") }
+    Panel(R.string.set_about) {
+        Wordmark(Modifier.padding(16.dp))
+        Text(stringResource(R.string.about_version, version), Modifier.padding(horizontal = 16.dp))
+        Text(stringResource(R.string.about_developer), Modifier.padding(horizontal = 16.dp, vertical = 4.dp), color = TmColors.Silver)
+        if (noBrowser) Text(stringResource(R.string.no_browser), Modifier.padding(horizontal = 16.dp), color = TmColors.Alert)
+        val link: @Composable () -> Unit = { Icon(Icons.AutoMirrored.Outlined.OpenInNew, null, tint = TmColors.GrayText) }
+        Item(Icons.Outlined.Code, stringResource(R.string.about_github), vm.repositoryUrl.removePrefix("https://"), link) { open(vm.repositoryUrl) }
+        Item(Icons.Outlined.NewReleases, stringResource(R.string.about_releases), null, link) { open("${vm.repositoryUrl}/releases") }
+        Item(Icons.Outlined.BugReport, stringResource(R.string.about_issues), null, link) { open("${vm.repositoryUrl}/issues") }
+    }
 }

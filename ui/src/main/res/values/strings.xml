@@ -275,4 +275,51 @@
     <string name="about_github">Repositorio en GitHub</string>
     <string name="about_releases">Versiones publicadas</string>
     <string name="about_issues">Informar de un problema</string>
+
+    <!-- Modos de reproducción -->
+    <string name="source_local">Biblioteca local</string>
+    <string name="source_spotify">Spotify</string>
+    <string name="view_cover">Portada</string>
+    <string name="view_lyrics">Letras</string>
+    <string name="view_spectrum">Espectro</string>
+    <string name="spectrum_desc">Espectro de frecuencias de lo que suena</string>
+    <string name="spectrum_sensitivity">Sensibilidad del espectro</string>
+
+    <!-- Spotify -->
+    <string name="spotify_not_configured">Spotify no está configurado</string>
+    <string name="spotify_not_configured_hint">Esta compilación no incluye un Client ID de Spotify. La guía de compilación explica cómo registrarlo.</string>
+    <string name="spotify_connect_title">Tu música de Spotify</string>
+    <string name="spotify_connect_hint">Suena en la aplicación de Spotify y se controla desde aquí. Tu contraseña nunca pasa por Tonmeister.</string>
+    <string name="spotify_connect">Conectar con Spotify</string>
+    <string name="spotify_disconnect">Desconectar Spotify</string>
+    <string name="spotify_disconnect_hint">Borra de este dispositivo las credenciales de la cuenta</string>
+    <string name="spotify_connecting">Conectando con Spotify…</string>
+    <string name="spotify_idle">No hay nada sonando en Spotify</string>
+    <string name="spotify_idle_hint">Busca una canción o empieza a reproducir en Spotify.</string>
+    <string name="spotify_free">Tu cuenta no admite reproducción a demanda: elegir canciones, saltar y desplazarse se hace en Spotify.</string>
+    <string name="spotify_search">Buscar en Spotify</string>
+    <string name="spotify_open">Abrir en Spotify</string>
+    <string name="spotify_get">Obtener Spotify</string>
+    <string name="spotify_retry">Reintentar</string>
+    <string name="spotify_scope">Las letras, el espectro y el procesado de audio son solo para la biblioteca local.</string>
+    <string name="spotify_attribution">Resultados de Spotify</string>
+    <string name="spotify_attribution_open">Resultados de Spotify. Las canciones se abren en su aplicación.</string>
+    <string name="spotify_no_results">Spotify no encontró resultados</string>
+    <string name="spotify_err_not_installed">La aplicación de Spotify no está instalada</string>
+    <string name="spotify_err_not_logged_in">Inicia sesión en la aplicación de Spotify y vuelve a intentarlo</string>
+    <string name="spotify_err_not_authorized">Spotify ya no autoriza a Tonmeister. Vuelve a conectar la cuenta.</string>
+    <string name="spotify_err_offline">Spotify está en modo sin conexión</string>
+    <string name="spotify_err_unsupported">Actualiza la aplicación de Spotify para controlarla desde aquí</string>
+    <string name="spotify_err_lost">Se perdió la conexión con Spotify</string>
+    <string name="spotify_err_login">No se pudo iniciar sesión en Spotify</string>
+    <string name="spotify_err_command">Spotify no aceptó la orden</string>
+    <string name="spotify_playlists">Playlists</string>
+    <string name="spotify_liked">Canciones que te gustan</string>
+    <string name="spotify_permission">Falta permiso para ver tu biblioteca</string>
+    <string name="spotify_permission_hint">Vuelve a conectar Spotify una vez para que Tonmeister pueda leer tus playlists, canciones y álbumes. No podrá modificarlos.</string>
+    <string name="spotify_permission_action">Dar permiso</string>
+    <string name="spotify_playlist_closed">Spotify no comparte el contenido de esta playlist</string>
+    <string name="spotify_playlist_closed_hint">Solo entrega las canciones de las tuyas o colaborativas. Puedes reproducirla o abrirla en Spotify con los botones de arriba.</string>
+    <string name="home_resume">Seguir escuchando</string>
+    <string name="home_new">Lo último en tu biblioteca</string>
 </resources>

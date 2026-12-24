@@ -1,6 +1,6 @@
 # Informe de pruebas
 
-- **Versión:** 0.2.0
+- **Versión:** 0.3.0
 - **Fecha:** 2026-12-24. Las pruebas automáticas se repitieron todas; las revisiones manuales conservan su fecha original
 - **Dispositivo:** emulador `sdk_gphone64_x86_64`, Android 16 (API 36). **No se probó en ningún teléfono real.**
 - **Audio de prueba:** archivos sintéticos generados por `tools/generate_test_audio.py`. No se usó música del usuario.
@@ -9,17 +9,17 @@
 
 | Conjunto | Ejecutadas | Correctas | Fallidas | Omitidas |
 |---|---|---|---|---|
-| Unitarias `:domain` | 18 | 18 | 0 | 0 |
-| Unitarias `:dsp` | 17 | 17 | 0 | 0 |
-| Unitarias `:integrations` (servidor simulado) | 12 | 12 | 0 | 0 |
-| Instrumentadas `:data` | 16 | 16 | 0 | 0 |
+| Unitarias `:domain` | 20 | 20 | 0 | 0 |
+| Unitarias `:dsp` | 21 | 21 | 0 | 0 |
+| Unitarias `:integrations` (servidor simulado) | 22 | 22 | 0 | 0 |
+| Instrumentadas `:data` | 18 | 18 | 0 | 0 |
 | Instrumentadas `:playback` | 38 | 17 | 0 | 21 |
-| Instrumentadas `:app` | 20 | 20 | 0 | 0 |
+| Instrumentadas `:app` | 30 | 30 | 0 | 0 |
 | Servicios reales (`LiveProvidersTest`, 2026-12-23) | 2 | 1 | **1** | 0 |
-| Lint | — | 0 errores | — | 20 avisos |
+| Lint | — | 0 errores | — | 24 avisos |
 
 - **Omitidas:** 20 combinan una prueba con un formato al que no se aplica. La otra es ALAC, sin decodificador en el emulador.
-- **Avisos de lint:** 19 señalan versiones más nuevas y 1 el servicio exportado ([motivo](SECURITY.md#riesgos-aceptados)).
+- **Avisos de lint:** 22 señalan versiones más nuevas, 1 el servicio exportado ([motivo](SECURITY.md#riesgos-aceptados)) y 1 una mejora de estilo.
 
 ## Reproducción
 
@@ -33,6 +33,39 @@
 | Cola, aleatorio y repetición | Según lo esperado | `PlaybackTest` | 2026-12-23 | | Correcta |
 | Segundo plano y notificación | Continúa sonando | Revisión manual | 2026-12-23 | | Correcta |
 | Llamada entrante | Pausa y reanuda | Llamada simulada | 2026-12-23 | Falta con una llamada real | Parcial |
+
+## Pantalla de bloqueo y sesión multimedia
+
+| Prueba | Resultado | Evidencia | Fecha | Observaciones | Estado |
+|---|---|---|---|---|---|
+| Datos publicados en Android | Carátula de 300 px o más, título, artista, álbum, duración y progreso, en una sola sesión | `LockScreenTest` | 2026-12-24 | | Correcta |
+| Botones externos | Pausa, reproducir, siguiente, anterior y desplazarse | `LockScreenTest` | 2026-12-24 | Teclas simuladas | Correcta |
+| Tarjeta de la pantalla de bloqueo | Carátula de fondo, título, artista, progreso y tres controles | Revisión manual | 2026-12-24 | Android 16 no dibuja el álbum | Correcta |
+| Audífonos y Bluetooth reales | — | — | — | Requiere hardware | **No verificada** |
+| Marca sin carátula y corrección en vivo | — | — | — | Implementadas, sin prueba propia | **No verificada** |
+
+## Modos de reproducción
+
+| Prueba | Resultado | Evidencia | Fecha | Observaciones | Estado |
+|---|---|---|---|---|---|
+| Cambiar entre los tres modos | Se recuerda y no corta la música | `InterfaceTest`, `RepositoriesTest` | 2026-12-24 | Vertical y horizontal revisados | Correcta |
+| Letras | Línea activa y corrección de ±0,25 s | `InterfaceTest`, revisión manual | 2026-12-24 | Archivo de prueba con tres líneas | Correcta |
+| Espectro | Cada tono sube su barra; se vacía en pausa | `SpectrumTest`, `PlaybackTest` | 2026-12-24 | | Correcta |
+| Espectro y señal | REFERENCE entrega los mismos bytes con el espectro activo | `FormatTest` con WAV | 2026-12-24 | | Correcta |
+| Batería, memoria y fluidez | — | — | — | Requiere un teléfono | **No verificada** |
+
+## Spotify
+
+| Prueba | Resultado | Evidencia | Fecha | Observaciones | Estado |
+|---|---|---|---|---|---|
+| PKCE, renovación, permiso retirado, búsqueda y errores | Según lo esperado | `SpotifyWebApiTest` | 2026-12-24 | Servidor simulado | Correcta |
+| Funciones según la cuenta | Sin reproducción a demanda, solo reproducir y pausar | `SpotifyStateTest` | 2026-12-24 | Solo la regla, sin cuentas reales | Correcta |
+| Credenciales | Cifradas; se borran al desconectar | `RepositoriesTest` | 2026-12-24 | | Correcta |
+| Sin configurar y sin conectar | Se explican y no afectan a lo local | `InterfaceTest`, revisión manual | 2026-12-24 | La segunda, con un identificador ficticio y sin iniciar sesión | Correcta |
+| Abrir el navegador y volver a la app | Distingue rechazo, código no válido y estado ajeno, y muestra el motivo | Revisión manual con respuestas simuladas | 2026-12-24 | Client ID real, sin iniciar sesión | Correcta |
+| Biblioteca: playlists, canciones, álbumes, permiso que falta y playlist ajena | Según lo esperado | `SpotifyLibraryTest`, `SpotifyWebApiTest` | 2026-12-24 | Cuenta y servidor simulados | Correcta |
+| Inicio de sesión real y conexión | Funciona | Informe del usuario en su teléfono | 2026-12-24 | Sin detalle de cada control | Parcial |
+| Biblioteca con una cuenta real | — | — | — | Requiere volver a dar permiso | **No verificada** |
 
 ## Audio
 
@@ -89,12 +122,14 @@
 
 | Prueba | Resultado | Evidencia | Fecha | Observaciones | Estado |
 |---|---|---|---|---|---|
-| Debug | Se instala sobre la 0.1.0 y abre | `adb install -r` | 2026-12-24 | | Correcta |
-| Release | Se instala, abre y reproduce | Copia firmada con la clave de depuración | 2026-12-24 | El APK entregado no está firmado | Correcta |
+| Debug 0.3.0 | Se instala y abre | `adb install -r` | 2026-12-24 | | Correcta |
+| Release 0.3.0 | Se instala, abre, reproduce y cambia de modo | Copia firmada con la clave de depuración | 2026-12-24 | El APK entregado no está firmado | Correcta |
 
 ## Fallos encontrados y resueltos
 
 - **DSP sin efecto en FLAC y 24 bits:** Media3 omite los procesadores con salida float. Resuelto con `DspAudioSink`.
 - **Aleatorio incompleto:** podía saltarse canciones.
 - **Botón «Volver a las etiquetas originales» fuera de la pantalla:** la cabecera de edición ahora es fija.
+- **Release no compilaba con App Remote (0.3.0):** faltaba una regla de R8 para Jackson, opcional en ese SDK.
+- **Mandos fuera de la vista en horizontal (0.3.0):** el selector de fuente pasó a la cabecera.
 - **Prueba de edición inestable:** el teclado tapaba «Guardar» en el momento de pulsar, y el título modificado hacía fallar otras tres. Tras sincronizarla, pasó 10 de 10 repeticiones.

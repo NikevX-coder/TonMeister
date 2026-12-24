@@ -6,6 +6,8 @@ import com.tonmeister.domain.library.LibraryRepository
 import com.tonmeister.domain.library.LibraryScanner
 import com.tonmeister.domain.metadata.MetadataRepository
 import com.tonmeister.domain.playback.PlaybackController
+import com.tonmeister.domain.player.PlayerPreferences
+import com.tonmeister.domain.player.SpectrumMonitor
 import dagger.hilt.EntryPoint
 import dagger.hilt.InstallIn
 import dagger.hilt.components.SingletonComponent
@@ -20,4 +22,6 @@ interface TestAccess {
     fun scanner(): LibraryScanner
     fun audio(): AudioProfileRepository
     fun monitor(): AudioEngineMonitor
+    fun spectrum(): SpectrumMonitor
+    fun playerPrefs(): PlayerPreferences
 }
