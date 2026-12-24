@@ -54,4 +54,4 @@ SHA-256:
 2. Crear la clave de firma siguiendo la [guía](BUILD_GUIDE.md#firmar-la-versión-release).
 3. Definir `tonmeister.contact` antes de distribuir.
 
-El repositorio es local: no se publicó nada.
+El código está en un repositorio privado de GitHub. El APK Debug se descarga desde [Releases](https://github.com/NikevX-coder/TonMeister/releases/tag/v0.1.0).

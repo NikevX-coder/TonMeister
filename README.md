@@ -2,9 +2,19 @@
 
 *High Fidelity Music Experience.* Reproductor de música local para Android con motor DSP propio.
 
-- **Versión:** 0.1.0 (en desarrollo, sin publicar)
+- **Versión:** 0.1.0, preliminar
 - **Requisitos:** Android 15 (API 35) o superior
 - **Tecnología:** Kotlin, Jetpack Compose, Media3, Room, Hilt
+
+## Descargar
+
+**[Descargar Tonmeister 0.1.0 (APK, 79 MB)](https://github.com/NikevX-coder/TonMeister/releases/download/v0.1.0/Tonmeister-0.1.0-debug.apk)** · [Todas las versiones](https://github.com/NikevX-coder/TonMeister/releases)
+
+- **Acceso:** el repositorio es privado. Inicia sesión en GitHub con una cuenta que tenga permiso; si no, verás un error 404.
+- **Instalación:** abre el APK en el teléfono y permite instalar aplicaciones de ese origen.
+- **Compilación Debug,** firmada con una clave de desarrollo. Una futura versión con firma de producción exigirá desinstalar esta, y se perderán listas, favoritos e historial.
+- **Probada solo en un emulador** con Android 16.
+- **SHA-256:** `69ebc43252211df649659cba65876715675627226c0427919288f61777be3b18`
 
 ## Qué hace
 
