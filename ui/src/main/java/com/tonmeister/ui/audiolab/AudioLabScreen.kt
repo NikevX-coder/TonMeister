@@ -50,6 +50,7 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.positionChange
+import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
@@ -59,6 +60,7 @@ import androidx.compose.ui.semantics.progressBarRangeInfo
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.setProgress
 import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
@@ -232,8 +234,18 @@ private fun ResponseGraph(curve: ResponseCurve?, enabled: Boolean) {
         }
         drawPath(path, if (enabled) TmColors.Brass else TmColors.Gray, style = Stroke(2.dp.toPx()))
     }
-    Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp), Arrangement.SpaceBetween) {
-        listOf("20", "100", "1k", "10k", "20k").forEach { Text(it, style = TechnicalText.copy(fontSize = 10.sp), color = TmColors.GrayText) }
+    // Cada etiqueta queda centrada bajo su línea; las de los extremos, dentro del marco.
+    Layout(
+        { listOf("20", "100", "1k", "10k", "20k").forEach { Text(it, style = TechnicalText.copy(fontSize = 10.sp), color = TmColors.GrayText) } },
+        Modifier.fillMaxWidth().padding(horizontal = 16.dp),
+    ) { items, constraints ->
+        val placed = items.map { it.measure(Constraints()) }
+        layout(constraints.maxWidth, placed.maxOf { it.height }) {
+            listOf(20.0, 100.0, 1_000.0, 10_000.0, 20_000.0).zip(placed) { hz, p ->
+                val x = (log10(hz / 20) / 3 * constraints.maxWidth).toInt() - p.width / 2
+                if (hz != 10_000.0 || constraints.maxWidth / 10 > p.width) p.place(x.coerceIn(0, constraints.maxWidth - p.width), 0)
+            }
+        }
     }
 }
 
@@ -245,7 +257,7 @@ private fun BandSlider(frequency: Double, gain: Double, enabled: Boolean, modifi
     val change by rememberUpdatedState(onChange)
     val label = stringResource(R.string.lab_band, formatHz(frequency))
     Column(modifier, horizontalAlignment = Alignment.CenterHorizontally) {
-        Text("%+.1f".format(Locale.ROOT, if (gain == 0.0) 0.0 else gain), style = TechnicalText.copy(fontSize = 10.sp), color = if (gain == 0.0) TmColors.GrayText else TmColors.Brass, maxLines = 1)
+        Text(if (gain == 0.0) "0.0" else "%+.1f".format(Locale.ROOT, gain), style = TechnicalText.copy(fontSize = 10.sp), color = if (gain == 0.0) TmColors.GrayText else TmColors.Brass, maxLines = 1)
         Canvas(
             Modifier.fillMaxWidth().height(170.dp).padding(vertical = 6.dp)
                 .semantics {

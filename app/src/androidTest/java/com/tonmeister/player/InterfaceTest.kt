@@ -94,6 +94,20 @@ class InterfaceTest {
         wait(hasText(s(R.string.clear_queue)))
     }
 
+    @Test fun volver_a_una_seccion_cierra_el_reproductor_y_los_detalles() {
+        playLong()
+        go(TopDestination.LIBRARY)
+        click(hasText("Tono largo") and hasAncestorTag("mini_player"))
+        wait(hasTestTag("now_playing"))
+        go(TopDestination.AUDIO_LAB); wait(hasTestTag("audio_lab"))
+        go(TopDestination.LIBRARY); wait(hasText(s(R.string.tab_albums)))
+        ui.onNode(hasTestTag("now_playing")).assertDoesNotExist()
+        click(hasText(s(R.string.tab_albums)))
+        click(hasText("Señales de prueba"))
+        wait(icon(R.string.back))
+        go(TopDestination.LIBRARY); wait(hasText(s(R.string.tab_albums)))
+    }
+
     private fun hasAncestorTag(tag: String) = androidx.compose.ui.test.hasAnyAncestor(hasTestTag(tag)) or hasTestTag(tag)
 
     @Test fun letra_incluida_en_el_archivo() {

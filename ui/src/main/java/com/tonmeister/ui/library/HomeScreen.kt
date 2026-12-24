@@ -1,5 +1,6 @@
 package com.tonmeister.ui.library
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -71,6 +72,7 @@ fun HomeScreen(app: AppViewModel, access: MusicAccess, onTrackMenu: (Track) -> U
                 }
             }
             else -> {
+                if (!access.granted) item { PermissionNotice(access) }
                 shelf(R.string.home_recent, recent, app, onTrackMenu)
                 shelf(R.string.home_added, added, app, onTrackMenu)
                 shelf(R.string.home_most, most, app, onTrackMenu)
@@ -111,6 +113,16 @@ fun ScanBanner(scan: ScanState) {
         val bar = Modifier.fillMaxWidth().padding(top = 8.dp)
         if (scan.total == 0) LinearProgressIndicator(bar) else LinearProgressIndicator({ scan.processed.toFloat() / scan.total }, bar)
     }
+}
+
+/** La biblioteca se conserva si el permiso se retira, pero sus archivos no se pueden abrir. */
+@Composable
+fun PermissionNotice(access: MusicAccess) = Row(
+    Modifier.padding(16.dp).fillMaxWidth().background(TmColors.Graphite, MaterialTheme.shapes.medium).padding(start = 16.dp, end = 8.dp, top = 8.dp, bottom = 8.dp),
+    verticalAlignment = Alignment.CenterVertically,
+) {
+    Text(stringResource(R.string.perm_lost), Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
+    TextButton(access.request) { Text(stringResource(if (access.mustOpenSettings) R.string.perm_settings else R.string.perm_grant)) }
 }
 
 @Composable

@@ -87,6 +87,8 @@ fun LibraryScreen(
             }
         }
         ScanBanner(scan)
+        val any by vm.tracks.collectAsStateWithLifecycle()
+        if (!access.granted && !any.isNullOrEmpty()) PermissionNotice(access)
         HorizontalPager(pager, Modifier.weight(1f)) { page ->
             Box(Modifier.fillMaxSize()) {
                 when (LibraryTab.entries[page]) {

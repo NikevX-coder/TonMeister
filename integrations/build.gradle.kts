@@ -12,6 +12,9 @@ kotlin {
     compilerOptions.jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17)
 }
 
+// Consultas reales a los proveedores: solo con -Ptonmeister.live. Las pruebas normales no usan Internet.
+tasks.test { if (providers.gradleProperty("tonmeister.live").isPresent) systemProperty("tonmeister.live", "true") else exclude("**/Live*") }
+
 dependencies {
     api(project(":domain"))
     api(libs.okhttp)
