@@ -5,20 +5,20 @@
 *High Fidelity Music Experience.* Reproductor de música local para Android con motor DSP propio y Spotify como fuente aparte.
 
 - **Desarrollado por:** BlackNoise. Inc
-- **Versión del código:** 0.4.0, preliminar. La última descarga publicada es la 0.3.0
+- **Versión del código:** 0.4.0, preliminar
 - **Requisitos:** Android 15 (API 35) o superior
 - **Tecnología:** Kotlin, Jetpack Compose, Media3, Room, Hilt
 
 ## Descargar
 
-**[Descargar Tonmeister 0.3.0 (APK, 81 MB)](https://github.com/NikevX-coder/TonMeister-Releases/releases/download/v0.3.0/Tonmeister-0.3.0-debug.apk)** · [Todas las versiones](https://github.com/NikevX-coder/TonMeister-Releases/releases)
+**[Descargar Tonmeister 0.4.0 (APK, 80 MB)](https://github.com/NikevX-coder/TonMeister-Releases/releases/download/v0.4.0/Tonmeister-0.4.0-debug.apk)** · [Todas las versiones](https://github.com/NikevX-coder/TonMeister-Releases/releases)
 
 - **Acceso:** la descarga es pública. El código está en este repositorio, también público.
 - **Instalación:** abre el APK en el teléfono y permite instalar aplicaciones de ese origen.
 - **Compilación Debug,** firmada con una clave de desarrollo. Una futura versión con firma de producción exigirá desinstalar esta, y se perderán listas, favoritos e historial.
-- **Probada en un emulador** con Android 16. La biblioteca de Spotify aún no se ha probado con una cuenta real.
+- **Probada en un emulador** con Android 16. La biblioteca y los mandos nuevos de Spotify aún no se han probado con una cuenta real.
 - **Spotify en modo de desarrollo:** solo pueden conectarse las cuentas autorizadas por el desarrollador, con un máximo de 5.
-- **SHA-256:** `d5da2160fde1d2b1023171b5ccb3d7c076d4dcbe708ecc7df1bb5d1af866ecbc`
+- **SHA-256:** `671c125545e0f45237e68f70473190a1268253c9c41c0742939878fc44480f1f`
 
 ## Qué hace
 
