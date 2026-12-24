@@ -294,7 +294,7 @@ private fun selection(vm: SpotifyBrowser, parent: SpotifyItem?): (SpotifyItem) -
 @Composable
 private fun Attribution(choose: Boolean) = Text(
     stringResource(if (choose) R.string.spotify_attribution else R.string.spotify_attribution_open),
-    Modifier.padding(horizontal = 16.dp, vertical = 8.dp), style = MaterialTheme.typography.bodySmall, color = TmColors.GrayText,
+    Modifier.padding(horizontal = 16.dp, vertical = 8.dp), style = MaterialTheme.typography.bodySmall, color = TmColors.Muted,
 )
 
 @Composable
@@ -368,7 +368,7 @@ private fun Cover(item: SpotifyItem, modifier: Modifier) = AsyncImage(
 private fun CoverTile(item: SpotifyItem, cover: Modifier, modifier: Modifier = Modifier, onClick: () -> Unit) = Column(modifier.clickable(onClick = onClick)) {
     Cover(item, cover)
     Text(item.title, Modifier.padding(top = 10.dp), maxLines = 1, overflow = TextOverflow.Ellipsis, style = ItemTitle)
-    item.subtitle?.let { Text(it, maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.bodySmall, color = TmColors.GrayText) }
+    item.subtitle?.let { Text(it, maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.bodySmall, color = TmColors.Muted) }
 }
 
 @Composable
@@ -378,9 +378,9 @@ internal fun ResultRow(item: SpotifyItem, current: Boolean, onMore: (() -> Unit)
 ) {
     Cover(item, Modifier.size(48.dp))
     Column(Modifier.weight(1f).padding(horizontal = 14.dp)) {
-        Text(item.title, maxLines = 2, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.titleMedium, color = if (current) TmColors.Cyan else TmColors.White)
-        item.subtitle?.let { Text(it, maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.bodySmall, color = TmColors.GrayText) }
+        Text(item.title, maxLines = 2, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.titleMedium, color = if (current) TmColors.Accent else TmColors.Text)
+        item.subtitle?.let { Text(it, maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.bodySmall, color = TmColors.Muted) }
     }
-    item.durationMs?.let { Text(formatDuration(it), style = TechnicalText, color = TmColors.GrayText) }
-    if (onMore != null) IconButton(onMore) { Icon(Icons.Outlined.MoreVert, stringResource(R.string.more_options), tint = TmColors.GrayText) }
+    item.durationMs?.let { Text(formatDuration(it), style = TechnicalText, color = TmColors.Muted) }
+    if (onMore != null) IconButton(onMore) { Icon(Icons.Outlined.MoreVert, stringResource(R.string.more_options), tint = TmColors.Muted) }
 }

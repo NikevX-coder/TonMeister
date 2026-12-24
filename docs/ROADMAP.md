@@ -2,13 +2,13 @@
 
 ## Próximo
 
-1. Validar en un teléfono real: sonido, consumo, llamadas, Bluetooth y DAC USB.
+1. Validar en un teléfono real: sonido, consumo, llamadas, Bluetooth, Echo, equipos DLNA y DAC USB.
 2. Probar la biblioteca y los controles de Spotify con una cuenta Premium y otra gratuita.
 3. Continuidad de filtros entre pistas de un mismo álbum.
 4. Salida bit-perfect USB en REFERENCE, donde el dispositivo la admita.
 5. Decodificador ALAC propio, tras revisar licencia y tamaño.
 6. ReplayGain y limitador de pico real.
-7. Actualizar a `compileSdk` 37 y dependencias recientes. Requiere instalar la plataforma 37.
+7. Actualizar a `compileSdk` 37 y dependencias recientes. Requiere instalar la plataforma 37 y revisar el permiso de red local que Android asocia a esa versión, necesario para DLNA.
 
 ## Extensiones investigadas, no implementadas
 

@@ -98,20 +98,20 @@ fun DetailScreen(
                 Box(Modifier.size(132.dp).clickable(onClickLabel = stringResource(R.string.image_change)) { image = GroupImageTarget(vm.kind, vm.arg, c.title) }) {
                     Artwork(c.artwork, Modifier.fillMaxSize(), groupIcon(vm.kind))
                     Icon(
-                        Icons.Outlined.PhotoCamera, stringResource(R.string.image_change), tint = TmColors.White,
-                        modifier = Modifier.align(Alignment.BottomEnd).padding(6.dp).background(TmColors.Black.copy(alpha = 0.7f), CircleShape).padding(6.dp).size(18.dp),
+                        Icons.Outlined.PhotoCamera, stringResource(R.string.image_change), tint = TmColors.Text,
+                        modifier = Modifier.align(Alignment.BottomEnd).padding(6.dp).background(TmColors.Background.copy(alpha = 0.7f), CircleShape).padding(6.dp).size(18.dp),
                     )
                 }
                 Column(Modifier.padding(start = 16.dp)) {
                     c.subtitle?.takeIf { it.isNotEmpty() }?.let { Text(it, style = MaterialTheme.typography.bodyLarge) }
                     Text(
                         "${tracksLabel(c.tracks.size)} · ${formatDuration(c.tracks.sumOf { it.durationMs })}",
-                        style = MaterialTheme.typography.bodyMedium, color = TmColors.GrayText,
+                        style = MaterialTheme.typography.bodyMedium, color = TmColors.Muted,
                     )
                 }
             }
         }
-        (photo as? Remote.Failure)?.let { f -> item { Text(remoteMessage(f.reason), Modifier.padding(horizontal = 16.dp), color = TmColors.GrayText) } }
+        (photo as? Remote.Failure)?.let { f -> item { Text(remoteMessage(f.reason), Modifier.padding(horizontal = 16.dp), color = TmColors.Muted) } }
         if (c.tracks.isEmpty()) item { EmptyState(stringResource(R.string.empty_list)) } else item { PlayButtons(app, c.tracks) }
         itemsIndexed(c.tracks, { i, t -> c.entryIds?.get(i) ?: t.id }) { i, t ->
             TrackRow(t, player.current?.trackId == t.id, { app.player.play(c.tracks, i, shuffle = false) }, {

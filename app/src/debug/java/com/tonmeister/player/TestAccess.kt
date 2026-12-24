@@ -1,10 +1,12 @@
 package com.tonmeister.player
 
+import com.tonmeister.domain.appearance.AppearanceRepository
 import com.tonmeister.domain.audio.AudioEngineMonitor
 import com.tonmeister.domain.audio.AudioProfileRepository
 import com.tonmeister.domain.library.LibraryRepository
 import com.tonmeister.domain.library.LibraryScanner
 import com.tonmeister.domain.metadata.MetadataRepository
+import com.tonmeister.domain.playback.AudioOutputs
 import com.tonmeister.domain.playback.PlaybackController
 import com.tonmeister.domain.player.PlayerPreferences
 import com.tonmeister.domain.player.SpectrumMonitor
@@ -24,4 +26,6 @@ interface TestAccess {
     fun monitor(): AudioEngineMonitor
     fun spectrum(): SpectrumMonitor
     fun playerPrefs(): PlayerPreferences
+    fun outputs(): AudioOutputs
+    fun appearance(): AppearanceRepository
 }

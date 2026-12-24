@@ -40,7 +40,7 @@ import com.tonmeister.ui.theme.TmColors
 @Composable
 fun SheetAction(icon: ImageVector, text: String, onClick: () -> Unit) = ListItem(
     headlineContent = { Text(text) },
-    leadingContent = { Icon(icon, null, tint = TmColors.Silver) },
+    leadingContent = { Icon(icon, null, tint = TmColors.Soft) },
     modifier = Modifier.clickable(onClick = onClick),
     colors = ListItemDefaults.colors(containerColor = Color.Transparent),
 )
@@ -61,7 +61,7 @@ fun TrackSheet(
         return
     }
     fun act(block: () -> Unit): () -> Unit = { block(); onDismiss() }
-    ModalBottomSheet(onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true), containerColor = TmColors.BlackSoft) {
+    ModalBottomSheet(onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true), containerColor = TmColors.Bar) {
         Column(Modifier.verticalScroll(rememberScrollState()).navigationBarsPadding()) {
             MediaRow(track.title, track.format.describe(), track.artworkPath, onClick = {})
             HorizontalDivider()
@@ -91,7 +91,7 @@ fun PlaylistPicker(app: AppViewModel, tracks: List<Track>, onDismiss: () -> Unit
         }
         return
     }
-    ModalBottomSheet(onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true), containerColor = TmColors.BlackSoft) {
+    ModalBottomSheet(onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true), containerColor = TmColors.Bar) {
         Column(Modifier.verticalScroll(rememberScrollState()).navigationBarsPadding()) {
             SheetAction(Icons.Outlined.Add, stringResource(R.string.playlist_new)) { naming = true }
             playlists.orEmpty().forEach { p ->

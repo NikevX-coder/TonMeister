@@ -102,7 +102,7 @@ fun FoldersScreen(access: MusicAccess, onBack: () -> Unit, vm: FoldersViewModel 
                 Text(
                     stringResource(if (f.onlySelected && f.selected.isEmpty()) R.string.folders_pick else R.string.folders_note),
                     Modifier.padding(16.dp), style = MaterialTheme.typography.bodySmall,
-                    color = if (f.onlySelected && f.selected.isEmpty()) TmColors.Cyan else TmColors.GrayText,
+                    color = if (f.onlySelected && f.selected.isEmpty()) TmColors.Accent else TmColors.Muted,
                 )
             }
             if (nodes.isEmpty()) item { EmptyState(stringResource(R.string.empty_library)) }
@@ -132,11 +132,11 @@ private fun FolderRow(node: FolderNode, open: Boolean, filter: FolderFilter, onT
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Box(Modifier.size(24.dp)) {
-            if (node.hasChildren) Icon(if (open) Icons.Outlined.ExpandMore else Icons.Outlined.ChevronRight, stringResource(if (open) R.string.folders_collapse else R.string.folders_expand), tint = TmColors.GrayText)
+            if (node.hasChildren) Icon(if (open) Icons.Outlined.ExpandMore else Icons.Outlined.ChevronRight, stringResource(if (open) R.string.folders_collapse else R.string.folders_expand), tint = TmColors.Muted)
         }
         Column(Modifier.weight(1f).padding(start = 8.dp, top = 8.dp, bottom = 8.dp)) {
-            Text(name, maxLines = 1, overflow = TextOverflow.Ellipsis, color = if (covered) TmColors.White else TmColors.GrayText)
-            Text(tracksLabel(node.trackCount), style = MaterialTheme.typography.bodySmall, color = TmColors.GrayText)
+            Text(name, maxLines = 1, overflow = TextOverflow.Ellipsis, color = if (covered) TmColors.Text else TmColors.Muted)
+            Text(tracksLabel(node.trackCount), style = MaterialTheme.typography.bodySmall, color = TmColors.Muted)
         }
         // Las incluidas por una carpeta superior se muestran marcadas; se cambian desde ella.
         Checkbox(covered, onSelect, Modifier.semantics { contentDescription = name }, enabled = own || !covered)

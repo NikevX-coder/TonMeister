@@ -86,19 +86,19 @@ internal fun AboutSection(vm: SettingsViewModel) {
         )
         (update as? UpdateState.Available)?.release?.let { r ->
             Column(Modifier.padding(start = 56.dp, end = 16.dp, bottom = 8.dp)) {
-                if (r.notes.isNotEmpty()) Text(r.notes, maxLines = 8, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.bodySmall, color = TmColors.Silver)
+                if (r.notes.isNotEmpty()) Text(r.notes, maxLines = 8, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.bodySmall, color = TmColors.Soft)
                 Button({ open(r.apkUrl) }, Modifier.padding(top = 8.dp)) { Text(stringResource(R.string.update_download, Formatter.formatShortFileSize(context, r.sizeBytes))) }
                 TextButton({ open(r.pageUrl) }) { Text(stringResource(R.string.update_notes)) }
-                Text(stringResource(R.string.update_install_hint), style = MaterialTheme.typography.bodySmall, color = TmColors.GrayText)
+                Text(stringResource(R.string.update_install_hint), style = MaterialTheme.typography.bodySmall, color = TmColors.Muted)
             }
         }
     }
     Panel(R.string.set_about) {
         Wordmark(Modifier.padding(16.dp))
         Text(stringResource(R.string.about_version, version), Modifier.padding(horizontal = 16.dp))
-        Text(stringResource(R.string.about_developer), Modifier.padding(horizontal = 16.dp, vertical = 4.dp), color = TmColors.Silver)
+        Text(stringResource(R.string.about_developer), Modifier.padding(horizontal = 16.dp, vertical = 4.dp), color = TmColors.Soft)
         if (noBrowser) Text(stringResource(R.string.no_browser), Modifier.padding(horizontal = 16.dp), color = TmColors.Alert)
-        val link: @Composable () -> Unit = { Icon(Icons.AutoMirrored.Outlined.OpenInNew, null, tint = TmColors.GrayText) }
+        val link: @Composable () -> Unit = { Icon(Icons.AutoMirrored.Outlined.OpenInNew, null, tint = TmColors.Muted) }
         Item(Icons.Outlined.Code, stringResource(R.string.about_github), vm.repositoryUrl.removePrefix("https://"), link) { open(vm.repositoryUrl) }
         Item(Icons.Outlined.NewReleases, stringResource(R.string.about_releases), null, link) { open("${vm.repositoryUrl}/releases") }
         Item(Icons.Outlined.BugReport, stringResource(R.string.about_issues), null, link) { open("${vm.repositoryUrl}/issues") }

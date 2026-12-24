@@ -61,10 +61,10 @@ fun SpotifyTrackSheet(
     val state by vm.spotify.state.collectAsStateWithLifecycle()
     var choosing by remember { mutableStateOf(false) }
     fun act(block: () -> Unit): () -> Unit = { onDismiss(); block() }
-    ModalBottomSheet(onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true), containerColor = TmColors.BlackSoft) {
+    ModalBottomSheet(onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true), containerColor = TmColors.Bar) {
         Column(Modifier.verticalScroll(rememberScrollState()).navigationBarsPadding().testTag("spotify_menu")) {
             Text(title, Modifier.padding(horizontal = 16.dp), style = MaterialTheme.typography.titleMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
-            subtitle?.let { Text(it, Modifier.padding(horizontal = 16.dp), style = MaterialTheme.typography.bodySmall, color = TmColors.GrayText, maxLines = 1, overflow = TextOverflow.Ellipsis) }
+            subtitle?.let { Text(it, Modifier.padding(horizontal = 16.dp), style = MaterialTheme.typography.bodySmall, color = TmColors.Muted, maxLines = 1, overflow = TextOverflow.Ellipsis) }
             HorizontalDivider(Modifier.padding(top = 12.dp))
             if (choosing && item != null) return@Column Playlists(vm, item, onDismiss)
             if (item != null) {
@@ -117,7 +117,7 @@ fun SpotifyQueueScreen(onBack: () -> Unit, vm: SpotifyActionsViewModel = hiltVie
     val r = lists[SpotifyList.Queue] ?: SpotifyResults(loading = true)
     Column(Modifier.fillMaxSize().testTag("spotify_queue")) {
         ScreenHeader(stringResource(R.string.queue), onBack)
-        Text(stringResource(R.string.spotify_queue_hint), Modifier.padding(horizontal = 16.dp, vertical = 8.dp), style = MaterialTheme.typography.bodySmall, color = TmColors.GrayText)
+        Text(stringResource(R.string.spotify_queue_hint), Modifier.padding(horizontal = 16.dp, vertical = 8.dp), style = MaterialTheme.typography.bodySmall, color = TmColors.Muted)
         val failure = r.failure
         LazyColumn(Modifier.weight(1f)) {
             if (r.items.isEmpty()) item {

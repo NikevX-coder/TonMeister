@@ -81,6 +81,7 @@ import com.tonmeister.ui.common.codecName
 import com.tonmeister.ui.common.formatDb
 import com.tonmeister.ui.common.formatHz
 import com.tonmeister.ui.common.formatRate
+import com.tonmeister.ui.output.BypassNotice
 import com.tonmeister.ui.player.Selector
 import com.tonmeister.ui.theme.TechnicalText
 import com.tonmeister.ui.theme.TmColors
@@ -117,12 +118,13 @@ fun AudioLabScreen(vm: AudioLabViewModel = hiltViewModel()) {
         )
         Text(
             stringResource(when (s.mode) { AudioMode.NORMAL -> R.string.mode_normal_desc; AudioMode.REFERENCE -> R.string.mode_reference_desc; AudioMode.ADVANCED -> R.string.mode_advanced_desc }),
-            Modifier.padding(16.dp), style = MaterialTheme.typography.bodySmall, color = TmColors.GrayText,
+            Modifier.padding(16.dp), style = MaterialTheme.typography.bodySmall, color = TmColors.Muted,
         )
+        BypassNotice(Modifier.padding(start = 16.dp, end = 16.dp, bottom = 12.dp))
         ResponseGraph(response, processing)
         response?.takeIf { processing && it.maxDb > 0.05 }?.let { r ->
             Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp), Arrangement.SpaceBetween, Alignment.CenterVertically) {
-                Text(stringResource(R.string.lab_peak_gain, formatDb(r.maxDb)), style = MaterialTheme.typography.bodySmall, color = TmColors.GrayText)
+                Text(stringResource(R.string.lab_peak_gain, formatDb(r.maxDb)), style = MaterialTheme.typography.bodySmall, color = TmColors.Muted)
                 TextButton({ vm.update(s.copy(preampDb = Math.floor((s.preampDb - r.maxDb) * 10) / 10)) }) { Text(stringResource(R.string.lab_fix_headroom)) }
             }
         }
@@ -130,7 +132,7 @@ fun AudioLabScreen(vm: AudioLabViewModel = hiltViewModel()) {
         Section(R.string.lab_presets) {
             Text(
                 stringResource(R.string.lab_active, profiles.find { it.id == activeId }?.name ?: stringResource(R.string.lab_custom)),
-                style = MaterialTheme.typography.bodySmall, color = TmColors.GrayText,
+                style = MaterialTheme.typography.bodySmall, color = TmColors.Muted,
             )
             Row(Modifier.horizontalScroll(rememberScrollState()), Arrangement.spacedBy(8.dp)) {
                 profiles.forEach { p ->
@@ -154,7 +156,7 @@ fun AudioLabScreen(vm: AudioLabViewModel = hiltViewModel()) {
                     }
                 }
             }
-            Text(stringResource(R.string.lab_graphic_hint), style = MaterialTheme.typography.bodySmall, color = TmColors.GrayText)
+            Text(stringResource(R.string.lab_graphic_hint), style = MaterialTheme.typography.bodySmall, color = TmColors.Muted)
         }
         Section(R.string.lab_parametric) {
             s.parametric.forEachIndexed { i, band ->
@@ -202,7 +204,7 @@ fun AudioLabScreen(vm: AudioLabViewModel = hiltViewModel()) {
 
 @Composable
 private fun Section(title: Int, content: @Composable () -> Unit) {
-    HorizontalDivider(Modifier.padding(top = 18.dp), color = TmColors.GraphiteHigh)
+    HorizontalDivider(Modifier.padding(top = 18.dp), color = TmColors.PanelHigh)
     Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
         Text(stringResource(title), Modifier.padding(vertical = 12.dp), style = MaterialTheme.typography.titleLarge)
         content()
@@ -213,25 +215,25 @@ private fun Section(title: Int, content: @Composable () -> Unit) {
 private fun ResponseGraph(curve: ResponseCurve?, enabled: Boolean) {
     val description = stringResource(R.string.lab_response)
     Canvas(
-        Modifier.fillMaxWidth().padding(horizontal = 16.dp).height(150.dp).background(TmColors.BlackSoft, MaterialTheme.shapes.small)
+        Modifier.fillMaxWidth().padding(horizontal = 16.dp).height(150.dp).background(TmColors.BarGlass, MaterialTheme.shapes.small)
             .semantics { contentDescription = description },
     ) {
         val range = 24f
         fun y(db: Double) = size.height / 2 - (db.toFloat().coerceIn(-range, range) / range) * size.height / 2
         fun x(hz: Double) = (log10(hz / 20) / 3).toFloat() * size.width
-        for (db in listOf(-12.0, 0.0, 12.0)) drawLine(if (db == 0.0) TmColors.Gray else TmColors.GraphiteHigh, Offset(0f, y(db)), Offset(size.width, y(db)), 1.dp.toPx())
-        for (hz in listOf(100.0, 1000.0, 10_000.0)) drawLine(TmColors.GraphiteHigh, Offset(x(hz), 0f), Offset(x(hz), size.height), 1.dp.toPx())
+        for (db in listOf(-12.0, 0.0, 12.0)) drawLine(if (db == 0.0) TmColors.Outline else TmColors.PanelHigh, Offset(0f, y(db)), Offset(size.width, y(db)), 1.dp.toPx())
+        for (hz in listOf(100.0, 1000.0, 10_000.0)) drawLine(TmColors.PanelHigh, Offset(x(hz), 0f), Offset(x(hz), size.height), 1.dp.toPx())
         val db = curve?.db ?: return@Canvas
         val path = Path()
         db.forEachIndexed { i, v ->
             val px = i / (db.size - 1f) * size.width
             if (i == 0) path.moveTo(px, y(v)) else path.lineTo(px, y(v))
         }
-        drawPath(path, if (enabled) TmColors.Cyan else TmColors.Gray, style = Stroke(2.dp.toPx()))
+        drawPath(path, if (enabled) TmColors.Accent else TmColors.Outline, style = Stroke(2.dp.toPx()))
     }
     // Cada etiqueta queda centrada bajo su línea; las de los extremos, dentro del marco.
     Layout(
-        { listOf("20", "100", "1k", "10k", "20k").forEach { Text(it, style = TechnicalText.copy(fontSize = 10.sp), color = TmColors.GrayText) } },
+        { listOf("20", "100", "1k", "10k", "20k").forEach { Text(it, style = TechnicalText.copy(fontSize = 10.sp), color = TmColors.Muted) } },
         Modifier.fillMaxWidth().padding(horizontal = 16.dp),
     ) { items, constraints ->
         val placed = items.map { it.measure(Constraints()) }
@@ -252,7 +254,7 @@ private fun BandSlider(frequency: Double, gain: Double, enabled: Boolean, modifi
     val change by rememberUpdatedState(onChange)
     val label = stringResource(R.string.lab_band, formatHz(frequency))
     Column(modifier, horizontalAlignment = Alignment.CenterHorizontally) {
-        Text(if (gain == 0.0) "0.0" else "%+.1f".format(Locale.ROOT, gain), style = TechnicalText.copy(fontSize = 10.sp), color = if (gain == 0.0) TmColors.GrayText else TmColors.Cyan, maxLines = 1)
+        Text(if (gain == 0.0) "0.0" else "%+.1f".format(Locale.ROOT, gain), style = TechnicalText.copy(fontSize = 10.sp), color = if (gain == 0.0) TmColors.Muted else TmColors.Accent, maxLines = 1)
         Canvas(
             Modifier.fillMaxWidth().height(170.dp).padding(vertical = 6.dp)
                 .semantics {
@@ -285,14 +287,14 @@ private fun BandSlider(frequency: Double, gain: Double, enabled: Boolean, modifi
             val knob = Size(minOf(size.width * 0.72f, 30.dp.toPx()), 12.dp.toPx())
             val travel = size.height - knob.height
             fun y(db: Double) = knob.height / 2 + travel * (0.5f - (db / 24).toFloat())
-            drawLine(TmColors.GraphiteHigh, Offset(cx, knob.height / 2), Offset(cx, size.height - knob.height / 2), 3.dp.toPx())
-            drawLine(TmColors.Gray, Offset(cx - knob.width / 2, y(0.0)), Offset(cx + knob.width / 2, y(0.0)), 1.dp.toPx())
-            drawLine(TmColors.Cyan, Offset(cx, y(0.0)), Offset(cx, y(gain)), 3.dp.toPx())
+            drawLine(TmColors.PanelHigh, Offset(cx, knob.height / 2), Offset(cx, size.height - knob.height / 2), 3.dp.toPx())
+            drawLine(TmColors.Outline, Offset(cx - knob.width / 2, y(0.0)), Offset(cx + knob.width / 2, y(0.0)), 1.dp.toPx())
+            drawLine(TmColors.Accent, Offset(cx, y(0.0)), Offset(cx, y(gain)), 3.dp.toPx())
             val top = Offset(cx - knob.width / 2, y(gain) - knob.height / 2)
-            drawRoundRect(TmColors.Silver, top, knob, CornerRadius(2.dp.toPx()))
-            drawLine(TmColors.Black, Offset(top.x + 3.dp.toPx(), y(gain)), Offset(top.x + knob.width - 3.dp.toPx(), y(gain)), 1.5.dp.toPx())
+            drawRoundRect(TmColors.Soft, top, knob, CornerRadius(2.dp.toPx()))
+            drawLine(TmColors.OnAccent, Offset(top.x + 3.dp.toPx(), y(gain)), Offset(top.x + knob.width - 3.dp.toPx(), y(gain)), 1.5.dp.toPx())
         }
-        Text(formatHz(frequency).replace(" kHz", "k").replace(" Hz", ""), style = TechnicalText.copy(fontSize = 10.sp), color = TmColors.GrayText, maxLines = 1)
+        Text(formatHz(frequency).replace(" kHz", "k").replace(" Hz", ""), style = TechnicalText.copy(fontSize = 10.sp), color = TmColors.Muted, maxLines = 1)
     }
 }
 
@@ -305,8 +307,8 @@ private fun ValueSlider(
     fun fromUnit(u: Double) = if (log) range.start * (range.endInclusive / range.start).pow(u) else range.start + u * (range.endInclusive - range.start)
     Column(Modifier.alpha(if (enabled) 1f else 0.4f)) {
         Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween) {
-            Text(name, color = TmColors.Silver)
-            Text(format(value), style = TechnicalText, color = TmColors.Cyan)
+            Text(name, color = TmColors.Soft)
+            Text(format(value), style = TechnicalText, color = TmColors.Accent)
         }
         TmSlider(
             toUnit(value).toFloat().coerceIn(0f, 1f), { onChange(fromUnit(it.toDouble()).coerceIn(range)) },
@@ -321,7 +323,7 @@ private fun ToggleLine(label: Int, detail: Int?, checked: Boolean, enabled: Bool
     Row(Modifier.fillMaxWidth().padding(vertical = 4.dp).alpha(if (enabled) 1f else 0.4f), Arrangement.SpaceBetween, Alignment.CenterVertically) {
         Column(Modifier.weight(1f)) {
             Text(name)
-            detail?.let { Text(stringResource(it), style = MaterialTheme.typography.bodySmall, color = TmColors.GrayText) }
+            detail?.let { Text(stringResource(it), style = MaterialTheme.typography.bodySmall, color = TmColors.Muted) }
         }
         Switch(checked, onChange, Modifier.semantics { contentDescription = name }, enabled = enabled)
     }
@@ -345,7 +347,7 @@ private fun typeLabel(t: FilterType) = when (t) {
 @Composable
 private fun ParametricEditor(index: Int, b: ParametricBand, enabled: Boolean, onChange: (ParametricBand) -> Unit, onRemove: () -> Unit) {
     val name = stringResource(R.string.lab_band_n, index + 1)
-    Column(Modifier.fillMaxWidth().padding(vertical = 6.dp).background(TmColors.BlackSoft, MaterialTheme.shapes.small).padding(12.dp)) {
+    Column(Modifier.fillMaxWidth().padding(vertical = 6.dp).background(TmColors.BarGlass, MaterialTheme.shapes.small).padding(12.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(name, Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
             Switch(b.enabled, { onChange(b.copy(enabled = it)) }, Modifier.semantics { contentDescription = name }, enabled = enabled)
@@ -377,16 +379,16 @@ private fun Meters(m: DspMeters) {
 private fun LevelBar(label: Int, db: Double) {
     DataLine(stringResource(label), if (db == Double.NEGATIVE_INFINITY) "−∞ dBFS" else "%.1f dBFS".format(Locale.ROOT, db))
     Canvas(Modifier.fillMaxWidth().height(6.dp)) {
-        drawRect(TmColors.Graphite)
+        drawRect(TmColors.Panel)
         val k = ((db.coerceAtLeast(-60.0) + 60) / 60).toFloat().coerceIn(0f, 1f)
-        drawRect(if (db > -0.2) TmColors.Alert else TmColors.Silver, size = Size(size.width * k, size.height))
+        drawRect(if (db > -0.2) TmColors.Alert else TmColors.Soft, size = Size(size.width * k, size.height))
     }
 }
 
 @Composable
 private fun OutputInfo(d: OutputDiagnostics) {
     if (d.track == null) {
-        Text(stringResource(R.string.lab_idle), color = TmColors.GrayText)
+        Text(stringResource(R.string.lab_idle), color = TmColors.Muted)
         return
     }
     fun PcmFormat.text() = "$encoding · ${formatRate(sampleRate)} · $channels ch"

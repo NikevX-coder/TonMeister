@@ -25,8 +25,8 @@ android {
         applicationId = "com.tonmeister.player"
         minSdk = 35
         targetSdk = 36
-        versionCode = 4
-        versionName = "0.4.0"
+        versionCode = 5
+        versionName = "0.5.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         buildConfigField(
             "String",
@@ -71,6 +71,8 @@ android {
     sourceSets.getByName("androidTest") {
         assets.directories += rootProject.file("testing/assets").path
         kotlin.directories += rootProject.file("testing/java").path
+        // El mismo equipo DLNA simulado que usa :dlna.
+        kotlin.directories += rootProject.file("testing/dlna").path
     }
 
     lint { checkDependencies = true }

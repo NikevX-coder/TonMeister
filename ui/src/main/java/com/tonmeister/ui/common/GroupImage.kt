@@ -90,7 +90,7 @@ fun GroupImageSheet(target: GroupImageTarget, onDismiss: () -> Unit, vm: GroupIm
     val failed by vm.failed.collectAsStateWithLifecycle()
     LaunchedEffect(target) { vm.failed.value = false }
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri -> if (uri != null) vm.set(target, uri, onDismiss) }
-    ModalBottomSheet(onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true), containerColor = TmColors.Graphite) {
+    ModalBottomSheet(onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true), containerColor = TmColors.Panel) {
         Column(Modifier.navigationBarsPadding()) {
             Text(target.title.ifEmpty { stringResource(R.string.root_folder) }, Modifier.padding(horizontal = 16.dp, vertical = 8.dp), style = MaterialTheme.typography.titleLarge, maxLines = 2)
             if (failed) Text(stringResource(R.string.edit_cover_error), Modifier.padding(horizontal = 16.dp), color = TmColors.Alert)

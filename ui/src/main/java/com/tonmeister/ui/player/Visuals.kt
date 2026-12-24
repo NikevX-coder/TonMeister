@@ -56,8 +56,8 @@ fun <T> Selector(options: List<Pair<T, Int>>, selected: T, onSelect: (T) -> Unit
             SegmentedButton(
                 value == selected, { onSelect(value) }, SegmentedButtonDefaults.itemShape(i, options.size, MaterialTheme.shapes.small), icon = {},
                 colors = SegmentedButtonDefaults.colors(
-                    activeContainerColor = TmColors.GraphiteHigh, activeContentColor = TmColors.Cyan, activeBorderColor = Color.Transparent,
-                    inactiveContainerColor = TmColors.Graphite, inactiveContentColor = TmColors.GrayText, inactiveBorderColor = Color.Transparent,
+                    activeContainerColor = TmColors.PanelHigh, activeContentColor = TmColors.Accent, activeBorderColor = Color.Transparent,
+                    inactiveContainerColor = TmColors.PanelGlass, inactiveContentColor = TmColors.Muted, inactiveBorderColor = Color.Transparent,
                 ),
             ) { Text(stringResource(label), maxLines = 1, overflow = TextOverflow.Ellipsis) }
         }
@@ -98,8 +98,8 @@ private fun Cover(state: PlaybackState) {
     Box(
         Modifier.fillMaxSize().testTag("view_cover").drawBehind {
             val glow = amount.value * (0.05f + 0.06f * phase.value)
-            if (glow > 0f) drawCircle(
-                Brush.radialGradient(listOf(TmColors.Cyan.copy(alpha = glow), Color.Transparent), radius = size.minDimension * 0.72f),
+            if (glow > 0f && TmColors.glow) drawCircle(
+                Brush.radialGradient(listOf(TmColors.Accent.copy(alpha = glow), Color.Transparent), radius = size.minDimension * 0.72f),
                 radius = size.minDimension * 0.72f,
             )
         },

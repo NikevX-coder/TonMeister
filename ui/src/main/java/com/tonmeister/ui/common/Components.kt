@@ -56,8 +56,8 @@ import com.tonmeister.ui.theme.TmColors
 @Composable
 fun Artwork(model: Any?, modifier: Modifier = Modifier, icon: ImageVector = Icons.Outlined.Album) {
     val placeholder: @Composable () -> Unit = {
-        Box(Modifier.fillMaxSize().background(TmColors.Graphite), Alignment.Center) {
-            Icon(icon, null, Modifier.fillMaxSize(0.42f), tint = TmColors.Gray)
+        Box(Modifier.fillMaxSize().background(TmColors.Panel), Alignment.Center) {
+            Icon(icon, null, Modifier.fillMaxSize(0.42f), tint = TmColors.Outline)
         }
     }
     Box(modifier.clip(MaterialTheme.shapes.small)) {
@@ -93,12 +93,12 @@ fun MediaRow(
         Column(Modifier.weight(1f).padding(horizontal = 14.dp)) {
             Text(
                 title, maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.titleMedium,
-                color = if (highlighted) TmColors.Cyan else TmColors.White,
+                color = if (highlighted) TmColors.Accent else TmColors.Text,
             )
-            Text(subtitle, maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.bodySmall, color = TmColors.GrayText)
+            Text(subtitle, maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.bodySmall, color = TmColors.Muted)
         }
-        if (trailing != null) Text(trailing, style = TechnicalText, color = TmColors.GrayText)
-        if (onMenu != null) IconButton(onMenu) { Icon(menuIcon, stringResource(menuLabel), tint = TmColors.GrayText) }
+        if (trailing != null) Text(trailing, style = TechnicalText, color = TmColors.Muted)
+        if (onMenu != null) IconButton(onMenu) { Icon(menuIcon, stringResource(menuLabel), tint = TmColors.Muted) }
     }
 }
 
@@ -142,7 +142,7 @@ fun EmptyState(title: String, hint: String? = null, action: @Composable () -> Un
         Text(title, style = MaterialTheme.typography.titleLarge, textAlign = TextAlign.Center)
         if (hint != null) {
             Spacer(Modifier.height(8.dp))
-            Text(hint, style = MaterialTheme.typography.bodyMedium, color = TmColors.GrayText, textAlign = TextAlign.Center)
+            Text(hint, style = MaterialTheme.typography.bodyMedium, color = TmColors.Muted, textAlign = TextAlign.Center)
         }
         Spacer(Modifier.height(16.dp))
         action()
@@ -172,8 +172,8 @@ fun ConfirmDialog(message: String, confirm: String, onDismiss: () -> Unit, onCon
 @Composable
 fun DataLine(label: String, value: String, valueWidth: Dp = 220.dp) {
     Row(Modifier.fillMaxWidth().padding(vertical = 5.dp), Arrangement.SpaceBetween) {
-        Text(label, Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium, color = TmColors.GrayText)
-        Text(value, Modifier.width(valueWidth), style = TechnicalText, color = TmColors.Silver, textAlign = TextAlign.End)
+        Text(label, Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium, color = TmColors.Muted)
+        Text(value, Modifier.width(valueWidth), style = TechnicalText, color = TmColors.Soft, textAlign = TextAlign.End)
     }
 }
 
@@ -185,6 +185,6 @@ fun TmSlider(
     enabled: Boolean = true, onFinished: (() -> Unit)? = null,
 ) = Slider(
     value = value, onValueChange = onValueChange, modifier = modifier, enabled = enabled, valueRange = range, onValueChangeFinished = onFinished,
-    thumb = { Box(Modifier.size(16.dp).background(if (enabled) TmColors.Cyan else TmColors.Gray, CircleShape)) },
+    thumb = { Box(Modifier.size(16.dp).background(if (enabled) TmColors.Accent else TmColors.Outline, CircleShape)) },
     track = { SliderDefaults.Track(it, Modifier.height(4.dp), enabled = enabled, drawStopIndicator = null, thumbTrackGapSize = 0.dp) },
 )

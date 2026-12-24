@@ -1,12 +1,20 @@
 package com.tonmeister.ui.theme
 
+import androidx.activity.compose.LocalActivity
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Shapes
 import androidx.compose.material3.Typography
 import androidx.compose.material3.darkColorScheme
+import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.text.ExperimentalTextApi
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.Font
@@ -15,54 +23,77 @@ import androidx.compose.ui.text.font.FontVariation
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.core.view.WindowCompat
+import com.tonmeister.domain.appearance.Appearance
+import com.tonmeister.domain.appearance.Backdrop
+import com.tonmeister.domain.appearance.Palette
 import com.tonmeister.ui.R
 
+/**
+ * Colores del tema elegido. Se leen como estado de Compose: al cambiar de tema se redibuja lo que los usa, sin reiniciar nada.
+ * Los nombres dicen su función; el valor lo decide [Palette], que garantiza el contraste.
+ */
 object TmColors {
-    /** Obsidian Black. */
-    val Black = Color(0xFF0B0E13)
-    val BlackSoft = Color(0xFF10151D)
-    val Graphite = Color(0xFF171E29)
-    val GraphiteHigh = Color(0xFF242E3D)
-    val Gray = Color(0xFF66758A)
-    /** Para texto secundario: supera el contraste 4.5:1 también sobre grafito alto. */
-    val GrayText = Color(0xFF9AA8BA)
-    /** Titanium Silver. */
-    val Silver = Color(0xFFDCE4ED)
-    val White = Color(0xFFF5F8FB)
-    /** Electric Cyan, el acento principal: acciones, selección y lo que suena. */
-    val Cyan = Color(0xFF35C8F4)
-    /** Spectral Violet: solo en la marca y en el espectro. */
-    val Violet = Color(0xFF8B7CFF)
-    /** Champagne Gold, puntual: distingue la calidad del archivo que suena. */
-    val Gold = Color(0xFFC6A56A)
-    val Alert = Color(0xFFFF7D73)
+    private class Look(val palette: Palette, val backdrop: Backdrop, val transparency: Float, val glow: Boolean)
+    private var look by mutableStateOf(Look(Palette.default, Backdrop.SOLID, 0f, true))
+
+    internal fun use(a: Appearance) { look = Look(Palette.of(a.theme), a.backdrop, a.transparency, a.glow) }
+
+    internal val palette get() = look.palette
+    val backdrop get() = look.backdrop
+    /** Halo de la portada y resplandor de la letra. */
+    val glow get() = look.glow
+
+    val Background get() = Color(palette.background)
+    /** Barras y hojas inferiores. */
+    val Bar get() = Color(palette.bar)
+    val Panel get() = Color(palette.panel)
+    val PanelHigh get() = Color(palette.panelHigh)
+    /** Los mismos, con la transparencia elegida: para lo que descansa sobre el fondo, no para hojas ni diálogos. */
+    val BarGlass get() = Bar.copy(alpha = 1f - look.transparency)
+    val PanelGlass get() = Panel.copy(alpha = 1f - look.transparency)
+    val Outline get() = Color(palette.outline)
+    /** Texto secundario: supera el contraste 4.5:1 también sobre [PanelHigh]. */
+    val Muted get() = Color(palette.muted)
+    val Soft get() = Color(palette.soft)
+    val Text get() = Color(palette.text)
+    /** Acciones, selección y lo que suena. */
+    val Accent get() = Color(palette.accent)
+    val OnAccent get() = Color(palette.onAccent)
+    /** Solo en la marca y en el espectro. */
+    val Secondary get() = Color(palette.secondary)
+    /** Puntual: distingue la calidad del archivo que suena. */
+    val Detail get() = Color(palette.detail)
+    val Alert get() = Color(palette.alert)
 }
 
-private val scheme = darkColorScheme(
-    primary = TmColors.Cyan,
-    onPrimary = TmColors.Black,
-    primaryContainer = TmColors.GraphiteHigh,
-    onPrimaryContainer = TmColors.White,
-    secondary = TmColors.Silver,
-    onSecondary = TmColors.Black,
-    secondaryContainer = TmColors.GraphiteHigh,
-    onSecondaryContainer = TmColors.Cyan,
-    tertiary = TmColors.Violet,
-    background = TmColors.Black,
-    onBackground = TmColors.White,
-    surface = TmColors.Black,
-    onSurface = TmColors.White,
-    surfaceVariant = TmColors.Graphite,
-    onSurfaceVariant = TmColors.GrayText,
-    surfaceContainerLowest = TmColors.Black,
-    surfaceContainerLow = TmColors.BlackSoft,
-    surfaceContainer = TmColors.BlackSoft,
-    surfaceContainerHigh = TmColors.Graphite,
-    surfaceContainerHighest = TmColors.GraphiteHigh,
-    outline = TmColors.Gray,
-    outlineVariant = TmColors.GraphiteHigh,
-    error = TmColors.Alert,
-    onError = TmColors.Black,
+private fun scheme(p: Palette) = (if (p.light) lightColorScheme() else darkColorScheme()).copy(
+    primary = Color(p.accent),
+    onPrimary = Color(p.onAccent),
+    primaryContainer = Color(p.panelHigh),
+    onPrimaryContainer = Color(p.text),
+    secondary = Color(p.soft),
+    onSecondary = Color(p.background),
+    secondaryContainer = Color(p.panelHigh),
+    onSecondaryContainer = Color(p.accent),
+    tertiary = Color(p.secondary),
+    background = Color(p.background),
+    onBackground = Color(p.text),
+    surface = Color(p.background),
+    onSurface = Color(p.text),
+    surfaceVariant = Color(p.panel),
+    onSurfaceVariant = Color(p.muted),
+    surfaceContainerLowest = Color(p.background),
+    surfaceContainerLow = Color(p.bar),
+    surfaceContainer = Color(p.bar),
+    surfaceContainerHigh = Color(p.panel),
+    surfaceContainerHighest = Color(p.panelHigh),
+    inverseSurface = Color(p.text),
+    inverseOnSurface = Color(p.background),
+    outline = Color(p.outline),
+    outlineVariant = Color(p.panelHigh),
+    error = Color(p.alert),
+    onError = Color(p.background),
 )
 
 /** Manrope variable (licencia OFL, docs/licenses). Un solo archivo da todos los pesos. */
@@ -111,5 +142,15 @@ private val shapes = Shapes(
 
 @Composable
 fun TonmeisterTheme(content: @Composable () -> Unit) {
-    MaterialTheme(colorScheme = scheme, typography = typography, shapes = shapes, content = content)
+    val palette = TmColors.palette
+    val activity = LocalActivity.current
+    val view = LocalView.current
+    // Los iconos del sistema deben contrastar con el tema.
+    if (activity != null) SideEffect {
+        WindowCompat.getInsetsController(activity.window, view).apply {
+            isAppearanceLightStatusBars = palette.light
+            isAppearanceLightNavigationBars = palette.light
+        }
+    }
+    MaterialTheme(colorScheme = remember(palette) { scheme(palette) }, typography = typography, shapes = shapes, content = content)
 }

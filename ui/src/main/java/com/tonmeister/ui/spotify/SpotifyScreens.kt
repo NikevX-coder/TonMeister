@@ -106,13 +106,13 @@ fun SpotifyPane(spotify: SpotifyPlayer) {
 @Composable
 private fun Notes(spotify: SpotifyPlayer, s: SpotifyState) = Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
     s.error?.let { Problem(spotify, it, s.errorDetail) }
-    if (s.onDemand == false) Text(stringResource(R.string.spotify_free), Modifier.padding(vertical = 8.dp), style = MaterialTheme.typography.bodySmall, color = TmColors.GrayText, textAlign = TextAlign.Center)
-    Text(stringResource(R.string.spotify_scope), Modifier.padding(top = 8.dp), style = MaterialTheme.typography.bodySmall, color = TmColors.GrayText, textAlign = TextAlign.Center)
+    if (s.onDemand == false) Text(stringResource(R.string.spotify_free), Modifier.padding(vertical = 8.dp), style = MaterialTheme.typography.bodySmall, color = TmColors.Muted, textAlign = TextAlign.Center)
+    Text(stringResource(R.string.spotify_scope), Modifier.padding(top = 8.dp), style = MaterialTheme.typography.bodySmall, color = TmColors.Muted, textAlign = TextAlign.Center)
 }
 
 @Composable
 private fun Detail(text: String?) {
-    if (text != null) Text(text, Modifier.padding(vertical = 8.dp), style = TechnicalText, color = TmColors.GrayText, textAlign = TextAlign.Center)
+    if (text != null) Text(text, Modifier.padding(vertical = 8.dp), style = TechnicalText, color = TmColors.Muted, textAlign = TextAlign.Center)
 }
 
 @Composable
@@ -136,7 +136,7 @@ private fun SpotifyCover(track: SpotifyTrack, modifier: Modifier) {
     val shape = modifier.clip(RoundedCornerShape(8.dp))
     val bitmap = track.artwork as? android.graphics.Bitmap
     if (bitmap != null) Image(bitmap.asImageBitmap(), null, shape, contentScale = ContentScale.Fit)
-    else Box(shape.background(TmColors.Graphite), Alignment.Center) { Icon(Icons.Outlined.Album, null, Modifier.size(96.dp), tint = TmColors.Gray) }
+    else Box(shape.background(TmColors.Panel), Alignment.Center) { Icon(Icons.Outlined.Album, null, Modifier.size(96.dp), tint = TmColors.Outline) }
 }
 
 @Composable
@@ -147,7 +147,7 @@ private fun Playback(spotify: SpotifyPlayer, s: SpotifyState, p: SpotifyPlayback
     if (c.seek) SeekBar(p.track.uri, position, p.track.durationMs, onSeek = spotify::seekTo)
     else LinearProgressIndicator(
         { if (p.track.durationMs > 0) (position.toFloat() / p.track.durationMs).coerceIn(0f, 1f) else 0f },
-        Modifier.fillMaxWidth().padding(vertical = 20.dp).height(2.dp), trackColor = TmColors.GraphiteHigh, drawStopIndicator = {}, gapSize = 0.dp,
+        Modifier.fillMaxWidth().padding(vertical = 20.dp).height(2.dp), trackColor = TmColors.PanelHigh, drawStopIndicator = {}, gapSize = 0.dp,
     )
     Transport(
         p.isPlaying, busy = false, p.shuffle, p.repeat, spotify::togglePlay, spotify::previous, spotify::next, { spotify.setShuffle(!p.shuffle) }, { spotify.setRepeat(p.nextRepeat) },

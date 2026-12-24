@@ -51,6 +51,8 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalWindowInfo
@@ -67,9 +69,14 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import com.tonmeister.domain.model.GroupKind
 import com.tonmeister.domain.model.Track
+import com.tonmeister.domain.playback.NetworkOutputError
 import com.tonmeister.domain.playback.PlaybackError
 import com.tonmeister.domain.player.MusicSource
 import com.tonmeister.domain.spotify.SpotifyItem
+import com.tonmeister.ui.appearance.AppBackdrop
+import com.tonmeister.ui.appearance.AppearanceScreen
+import com.tonmeister.ui.appearance.AppearanceViewModel
+import com.tonmeister.ui.appearance.ThemeEditorScreen
 import com.tonmeister.ui.audiolab.AudioLabScreen
 import com.tonmeister.ui.common.SheetAction
 import com.tonmeister.ui.common.TrackSheet
@@ -83,6 +90,7 @@ import com.tonmeister.ui.metadata.EditScreen
 import com.tonmeister.ui.nav.Motion
 import com.tonmeister.ui.nav.PLAYER
 import com.tonmeister.ui.nav.TopDestination
+import com.tonmeister.ui.output.OutputViewModel
 import com.tonmeister.ui.player.MiniPlayer
 import com.tonmeister.ui.player.NowPlayingButton
 import com.tonmeister.ui.player.NowPlayingScreen
@@ -100,6 +108,9 @@ import kotlinx.coroutines.launch
 private const val SEARCH = "search"
 private const val FOLDERS = "folders"
 private const val QUEUE = "queue"
+private const val APPEARANCE = "appearance"
+private const val THEME = "theme"
+private const val NEW = "new"
 private const val LYRICS = "lyrics"
 private const val SPOTIFY_SEARCH = "spotify_search"
 private const val SPOTIFY_QUEUE = "spotify_queue"
@@ -107,6 +118,8 @@ private const val SPOTIFY_ITEM = "spotify_item"
 
 @Composable
 fun TonmeisterRoot() = TonmeisterTheme {
+    val look: AppearanceViewModel = hiltViewModel()
+    val appearance by look.appearance.collectAsStateWithLifecycle()
     val app: AppViewModel = hiltViewModel()
     val player: PlayerViewModel = hiltViewModel()
     val nav = rememberNavController()
@@ -139,69 +152,79 @@ fun TonmeisterRoot() = TonmeisterTheme {
     val search: () -> Unit = { nav.navigate(if (player.prefs.value?.source == MusicSource.SPOTIFY) SPOTIFY_SEARCH else SEARCH) { launchSingleTop = true } }
 
     PlaybackErrorMessages(app, snackbar)
+    LostOutputMessage(snackbar)
     SpotifyConnection(player)
     // Con poca altura (teléfono en horizontal) la barra inferior ocuparía casi la mitad de la pantalla.
     val rail = with(LocalDensity.current) { LocalWindowInfo.current.containerSize.height.toDp() } < 480.dp
-    Row(Modifier.fillMaxSize().background(TmColors.Black)) {
-        if (rail) NavigationRail(containerColor = TmColors.BlackSoft) {
-            Column(Modifier.fillMaxHeight().verticalScroll(rememberScrollState()), Arrangement.SpaceEvenly) {
-                TopDestination.entries.forEach { d ->
-                    if (d.ordinal == TopDestination.entries.size / 2) NowPlayingButton(app, player, route == PLAYER, Modifier.align(Alignment.CenterHorizontally).padding(vertical = 4.dp), ::openPlayer)
-                    NavigationRailItem(selected(d), { goTop(d) }, { Icon(d.icon, contentDescription = null) }, label = { Text(stringResource(d.label), maxLines = 1) })
+    val prefs by player.prefs.collectAsStateWithLifecycle()
+    val playback by app.player.state.collectAsStateWithLifecycle()
+    // Nada se dibuja hasta conocer el tema guardado: evita un destello del original.
+    Box(Modifier.fillMaxSize().drawWithContent { if (appearance != null) drawContent() }) {
+        AppBackdrop(playback.current?.artworkUri?.takeIf { prefs?.source == MusicSource.LOCAL })
+        Row(Modifier.fillMaxSize()) {
+            if (rail) NavigationRail(containerColor = TmColors.BarGlass) {
+                Column(Modifier.fillMaxHeight().verticalScroll(rememberScrollState()), Arrangement.SpaceEvenly) {
+                    TopDestination.entries.forEach { d ->
+                        if (d.ordinal == TopDestination.entries.size / 2) NowPlayingButton(app, player, route == PLAYER, Modifier.align(Alignment.CenterHorizontally).padding(vertical = 4.dp), ::openPlayer)
+                        NavigationRailItem(selected(d), { goTop(d) }, { Icon(d.icon, contentDescription = null) }, label = { Text(stringResource(d.label), maxLines = 1) })
+                    }
                 }
             }
-        }
-        Scaffold(
-            if (rail) Modifier.weight(1f).consumeWindowInsets(WindowInsets.safeDrawing.only(WindowInsetsSides.Start)) else Modifier.weight(1f),
-            snackbarHost = { SnackbarHost(snackbar) },
-            bottomBar = {
-                Column(if (rail) Modifier.navigationBarsPadding() else Modifier) {
-                    if (route != PLAYER) MiniPlayer(app, player, ::openPlayer)
-                    if (!rail) NavigationBar {
-                        TopDestination.entries.forEach { d ->
-                            if (d.ordinal == TopDestination.entries.size / 2) {
-                                Box(Modifier.weight(1f), Alignment.Center) { NowPlayingButton(app, player, route == PLAYER, onClick = ::openPlayer) }
+            Scaffold(
+                if (rail) Modifier.weight(1f).consumeWindowInsets(WindowInsets.safeDrawing.only(WindowInsetsSides.Start)) else Modifier.weight(1f),
+                containerColor = Color.Transparent, contentColor = TmColors.Text,
+                snackbarHost = { SnackbarHost(snackbar) },
+                bottomBar = {
+                    Column(if (rail) Modifier.navigationBarsPadding() else Modifier) {
+                        if (route != PLAYER) MiniPlayer(app, player, ::openPlayer)
+                        if (!rail) NavigationBar(containerColor = TmColors.BarGlass) {
+                            TopDestination.entries.forEach { d ->
+                                if (d.ordinal == TopDestination.entries.size / 2) {
+                                    Box(Modifier.weight(1f), Alignment.Center) { NowPlayingButton(app, player, route == PLAYER, onClick = ::openPlayer) }
+                                }
+                                NavigationBarItem(
+                                    selected(d), { goTop(d) }, { Icon(d.icon, contentDescription = null) },
+                                    label = { Text(stringResource(d.label), maxLines = 1) },
+                                )
                             }
-                            NavigationBarItem(
-                                selected(d), { goTop(d) }, { Icon(d.icon, contentDescription = null) },
-                                label = { Text(stringResource(d.label), maxLines = 1) },
-                            )
                         }
                     }
-                }
-            },
-        ) { padding ->
-            NavHost(
-                nav, TopDestination.HOME.route, Modifier.padding(padding).consumeWindowInsets(padding),
-                enterTransition = { Motion.enter(this, pop = false) }, exitTransition = { Motion.exit(this, pop = false) },
-                popEnterTransition = { Motion.enter(this, pop = true) }, popExitTransition = { Motion.exit(this, pop = true) },
-            ) {
-                composable(TopDestination.HOME.route) { WithSearch(search) { HomeScreen(app, player, access, { menu = it }) } }
-                composable(TopDestination.LIBRARY.route) { WithSearch(search) { LibraryScreen(app, player, access, ::open, { menu = it }) } }
-                composable(SEARCH) { SearchScreen(app, { nav.popBackStack() }, ::open, { menu = it }) }
-                composable(TopDestination.AUDIO_LAB.route) { AudioLabScreen() }
-                composable(TopDestination.SETTINGS.route) { SettingsScreen(app, access, { nav.navigate(FOLDERS) }) }
-                composable(FOLDERS) { FoldersScreen(access, { nav.popBackStack() }) }
-                composable("detail/{kind}/{arg}") { DetailScreen(app, { nav.popBackStack() }, ::open, { menu = it }) }
-                composable(PLAYER) {
-                    NowPlayingScreen(
-                        app, player, { nav.popBackStack() }, { nav.navigate(QUEUE) }, { goTop(TopDestination.AUDIO_LAB) }, { menu = it },
-                        { nav.navigate(SPOTIFY_QUEUE) { launchSingleTop = true } },
-                        { nav.navigate("$SPOTIFY_ITEM/${it.kind}/${it.id}/${Uri.encode(it.title)}") },
-                    ) {
-                        IconButton({ nav.navigate(LYRICS) }) { Icon(Icons.Outlined.Lyrics, stringResource(R.string.lyrics), tint = TmColors.Silver) }
+                },
+            ) { padding ->
+                NavHost(
+                    nav, TopDestination.HOME.route, Modifier.padding(padding).consumeWindowInsets(padding),
+                    enterTransition = { Motion.enter(this, pop = false) }, exitTransition = { Motion.exit(this, pop = false) },
+                    popEnterTransition = { Motion.enter(this, pop = true) }, popExitTransition = { Motion.exit(this, pop = true) },
+                ) {
+                    composable(TopDestination.HOME.route) { WithSearch(search) { HomeScreen(app, player, access, { menu = it }) } }
+                    composable(TopDestination.LIBRARY.route) { WithSearch(search) { LibraryScreen(app, player, access, ::open, { menu = it }) } }
+                    composable(SEARCH) { SearchScreen(app, { nav.popBackStack() }, ::open, { menu = it }) }
+                    composable(TopDestination.AUDIO_LAB.route) { AudioLabScreen() }
+                    composable(TopDestination.SETTINGS.route) { SettingsScreen(app, access, { nav.navigate(FOLDERS) }, { nav.navigate(APPEARANCE) }) }
+                    composable(APPEARANCE) { AppearanceScreen({ nav.popBackStack() }, { nav.navigate("$THEME/${it ?: NEW}") }) }
+                    composable("$THEME/{id}") { e -> ThemeEditorScreen(e.arguments!!.getString("id").takeIf { it != NEW }, { nav.popBackStack() }) }
+                    composable(FOLDERS) { FoldersScreen(access, { nav.popBackStack() }) }
+                    composable("detail/{kind}/{arg}") { DetailScreen(app, { nav.popBackStack() }, ::open, { menu = it }) }
+                    composable(PLAYER) {
+                        NowPlayingScreen(
+                            app, player, { nav.popBackStack() }, { nav.navigate(QUEUE) }, { goTop(TopDestination.AUDIO_LAB) }, { menu = it },
+                            { nav.navigate(SPOTIFY_QUEUE) { launchSingleTop = true } },
+                            { nav.navigate("$SPOTIFY_ITEM/${it.kind}/${it.id}/${Uri.encode(it.title)}") },
+                        ) {
+                            IconButton({ nav.navigate(LYRICS) }) { Icon(Icons.Outlined.Lyrics, stringResource(R.string.lyrics), tint = TmColors.Soft) }
+                        }
                     }
+                    composable(SPOTIFY_SEARCH) { SpotifySearchScreen({ nav.popBackStack() }) }
+                    composable(SPOTIFY_QUEUE) { SpotifyQueueScreen({ nav.popBackStack() }) }
+                    composable("$SPOTIFY_ITEM/{kind}/{id}/{title}") { e ->
+                        val kind = SpotifyItem.Kind.valueOf(e.arguments!!.getString("kind")!!)
+                        val id = e.arguments!!.getString("id")!!
+                        SpotifyDetailScreen(SpotifyItem(kind, id, "spotify:${kind.name.lowercase()}:$id", e.arguments!!.getString("title")!!, null, null), { nav.popBackStack() })
+                    }
+                    composable(LYRICS) { LyricsScreen({ nav.popBackStack() }) }
+                    composable("edit/{id}") { EditScreen({ nav.popBackStack() }) }
+                    composable(QUEUE) { QueueScreen(app) { nav.popBackStack() } }
                 }
-                composable(SPOTIFY_SEARCH) { SpotifySearchScreen({ nav.popBackStack() }) }
-                composable(SPOTIFY_QUEUE) { SpotifyQueueScreen({ nav.popBackStack() }) }
-                composable("$SPOTIFY_ITEM/{kind}/{id}/{title}") { e ->
-                    val kind = SpotifyItem.Kind.valueOf(e.arguments!!.getString("kind")!!)
-                    val id = e.arguments!!.getString("id")!!
-                    SpotifyDetailScreen(SpotifyItem(kind, id, "spotify:${kind.name.lowercase()}:$id", e.arguments!!.getString("title")!!, null, null), { nav.popBackStack() })
-                }
-                composable(LYRICS) { LyricsScreen({ nav.popBackStack() }) }
-                composable("edit/{id}") { EditScreen({ nav.popBackStack() }) }
-                composable(QUEUE) { QueueScreen(app) { nav.popBackStack() } }
             }
         }
     }
@@ -209,6 +232,17 @@ fun TonmeisterRoot() = TonmeisterTheme {
         TrackSheet(app, t, { menu = null }, { open(GroupKind.ALBUM, it.toString()) }, { open(GroupKind.ARTIST, it.toString()) }) {
             SheetAction(Icons.Outlined.Edit, stringResource(R.string.edit_action)) { menu = null; nav.navigate("edit/${t.id}") }
         }
+    }
+}
+
+/** El equipo de la red dejó de responder. Los demás avisos se muestran en el selector, donde se originan. */
+@Composable
+private fun LostOutputMessage(snackbar: SnackbarHostState, vm: OutputViewModel = hiltViewModel()) {
+    val state by vm.outputs.state.collectAsStateWithLifecycle()
+    val text = stringResource(R.string.out_err_lost)
+    if (state.error == NetworkOutputError.LOST) LaunchedEffect(Unit) {
+        snackbar.showSnackbar(text)
+        vm.outputs.dismissError()
     }
 }
 
@@ -228,7 +262,7 @@ private fun WithSearch(onSearch: () -> Unit, content: @Composable () -> Unit) = 
     content()
     FloatingActionButton(
         onSearch, Modifier.align(Alignment.BottomEnd).padding(16.dp), shape = CircleShape,
-        containerColor = TmColors.GraphiteHigh, contentColor = TmColors.Cyan,
+        containerColor = TmColors.PanelHigh, contentColor = TmColors.Accent,
     ) { Icon(Icons.Outlined.Search, stringResource(R.string.nav_search)) }
 }
 

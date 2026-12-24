@@ -12,7 +12,9 @@ import com.tonmeister.data.db.TonmeisterDatabase
 import com.tonmeister.data.library.LibraryRepositoryImpl
 import com.tonmeister.data.library.LibraryScannerImpl
 import com.tonmeister.data.library.PlaylistRepositoryImpl
+import com.tonmeister.data.prefs.AppearanceRepositoryImpl
 import com.tonmeister.data.prefs.PlayerPreferencesImpl
+import com.tonmeister.domain.appearance.AppearanceRepository
 import com.tonmeister.data.prefs.QueueStoreImpl
 import com.tonmeister.domain.audio.AudioProfileRepository
 import com.tonmeister.domain.library.LibraryRepository
@@ -37,6 +39,7 @@ interface DataModule {
     @Binds fun audioProfiles(impl: AudioProfileRepositoryImpl): AudioProfileRepository
     @Binds fun queue(impl: QueueStoreImpl): QueueStore
     @Binds fun player(impl: PlayerPreferencesImpl): PlayerPreferences
+    @Binds fun appearance(impl: AppearanceRepositoryImpl): AppearanceRepository
 
     companion object {
         @Provides @Singleton

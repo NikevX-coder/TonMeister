@@ -17,6 +17,7 @@ graph TD
     data --> integrations
     playback --> domain
     playback --> dsp[":dsp"]
+    playback --> dlna[":dlna"]
     integrations --> domain
     dsp --> domain
 ```
@@ -26,6 +27,7 @@ graph TD
 | `:domain` | JVM | Modelos, contratos, coincidencia de metadatos, LRC, duplicados, registro de escuchas, filtro de carpetas, versiones |
 | `:dsp` | JVM | Filtros, dinámica y motor de procesamiento; sin Android |
 | `:integrations` | JVM | Clientes HTTP de los proveedores, de GitHub y de la Web API de Spotify, límites y errores |
+| `:dlna` | JVM | Búsqueda SSDP, mando UPnP y servidor local de archivos; sin dependencias |
 | `:data` | Android | Room, DataStore, escáner, portadas, repositorios |
 | `:playback` | Android | Servicio Media3, sesión multimedia, salida de audio con DSP |
 | `:spotify` | Android | Inicio de sesión oficial y mando de la aplicación de Spotify (App Remote) |
@@ -62,6 +64,26 @@ graph TD
 
 - **Único punto en común:** al iniciar una, se pausa la otra, para que nunca suenen a la vez.
 - **Enlace con Spotify:** existe mientras es la fuente elegida y la aplicación está a la vista.
+
+## Salidas de audio
+
+| | Bluetooth, cable y USB | Equipo DLNA |
+|---|---|---|
+| Quién cambia la salida | Android, desde su propio selector | `AudioOutputs` |
+| Qué recibe | El sonido ya procesado | El archivo original |
+| Ecualizador y espectro | Sí | No |
+| Spotify | Sí | No; tiene Spotify Connect |
+
+- **`DlnaPlayer`** envuelve a ExoPlayer, que queda en pausa y conserva la cola, el aleatorio y la repetición. La `MediaSession` es la misma: solo cambia el reproductor que tiene detrás.
+- **Seguimiento:** se pregunta al equipo cada segundo, porque no todos avisan de sus cambios. Sus propios mandos también se reflejan.
+- **Si el equipo deja de responder,** la reproducción vuelve al teléfono en pausa.
+- **Echo:** Amazon no admite DLNA en ellos. Mostrar Tonmeister dentro de Alexa exigiría una skill certificada y un servidor propio.
+
+## Temas
+
+- **El usuario elige cinco colores** (`AppTheme`); `Palette` calcula los demás y corrige los que no contrastan.
+- **`TmColors`** es estado de Compose: cambiar de tema redibuja la interfaz sin reiniciarla.
+- **Fondo con portada:** solo de la biblioteca local. Las de Spotify no se pueden alterar.
 
 ## Pantalla de bloqueo
 

@@ -27,4 +27,4 @@ dependencyResolutionManagement {
 
 rootProject.name = "Tonmeister"
 
-include(":app", ":ui", ":domain", ":dsp", ":integrations", ":data", ":playback", ":spotify")
+include(":app", ":ui", ":domain", ":dsp", ":integrations", ":data", ":playback", ":spotify", ":dlna")

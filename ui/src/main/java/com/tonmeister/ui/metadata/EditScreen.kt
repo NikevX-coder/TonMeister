@@ -146,7 +146,7 @@ fun EditScreen(onBack: () -> Unit, vm: EditViewModel = hiltViewModel()) {
         }
         // La cabecera queda fija: volver y deshacer siguen a mano al desplazarse por los campos.
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
-            Text(stringResource(R.string.edit_note), Modifier.padding(horizontal = 16.dp), style = MaterialTheme.typography.bodySmall, color = TmColors.GrayText)
+            Text(stringResource(R.string.edit_note), Modifier.padding(horizontal = 16.dp), style = MaterialTheme.typography.bodySmall, color = TmColors.Muted)
             Row(Modifier.padding(16.dp), Arrangement.spacedBy(16.dp), Alignment.CenterVertically) {
                 Artwork(t.artworkPath, Modifier.size(104.dp))
                 Column {
@@ -155,7 +155,7 @@ fun EditScreen(onBack: () -> Unit, vm: EditViewModel = hiltViewModel()) {
                         Text(stringResource(R.string.edit_cover), Modifier.padding(start = 8.dp))
                     }
                     if (imageError) Text(stringResource(R.string.edit_cover_error), color = TmColors.Alert, style = MaterialTheme.typography.bodySmall)
-                    Text(t.format.describe(), Modifier.padding(start = 12.dp), style = TechnicalText, color = TmColors.GrayText)
+                    Text(t.format.describe(), Modifier.padding(start = 12.dp), style = TechnicalText, color = TmColors.Muted)
                 }
             }
             // La clave reinicia los campos cuando cambian los datos guardados, por ejemplo al aplicar un candidato.
@@ -207,7 +207,7 @@ fun EditScreen(onBack: () -> Unit, vm: EditViewModel = hiltViewModel()) {
 }
 
 @Composable
-private fun Message(text: String) = Text(text, Modifier.padding(16.dp), color = TmColors.GrayText)
+private fun Message(text: String) = Text(text, Modifier.padding(16.dp), color = TmColors.Muted)
 
 @Composable
 private fun Field(label: Int, value: String, original: String?, keyboard: KeyboardType = KeyboardType.Text, onChange: (String) -> Unit) = OutlinedTextField(

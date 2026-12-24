@@ -1,6 +1,6 @@
 # Informe de pruebas
 
-- **Versión:** 0.3.0
+- **Versión:** 0.5.0
 - **Fecha:** 2026-12-24. Las pruebas automáticas se repitieron todas; las revisiones manuales conservan su fecha original
 - **Dispositivo:** emulador `sdk_gphone64_x86_64`, Android 16 (API 36). **No se probó en ningún teléfono real.**
 - **Audio de prueba:** archivos sintéticos generados por `tools/generate_test_audio.py`. No se usó música del usuario.
@@ -9,17 +9,18 @@
 
 | Conjunto | Ejecutadas | Correctas | Fallidas | Omitidas |
 |---|---|---|---|---|
-| Unitarias `:domain` | 22 | 22 | 0 | 0 |
+| Unitarias `:domain` | 26 | 26 | 0 | 0 |
 | Unitarias `:dsp` | 26 | 26 | 0 | 0 |
 | Unitarias `:integrations` (servidor simulado) | 23 | 23 | 0 | 0 |
+| Unitarias `:dlna` (equipo simulado) | 6 | 6 | 0 | 0 |
 | Instrumentadas `:data` | 18 | 18 | 0 | 0 |
 | Instrumentadas `:playback` | 38 | 17 | 0 | 21 |
-| Instrumentadas `:app` | 34 | 34 | 0 | 0 |
+| Instrumentadas `:app` | 41 | 41 | 0 | 0 |
 | Servicios reales (`LiveProvidersTest`, 2026-12-23) | 2 | 1 | **1** | 0 |
-| Lint | — | 0 errores | — | 24 avisos |
+| Lint | — | 0 errores | — | 27 avisos |
 
 - **Omitidas:** 20 combinan una prueba con un formato al que no se aplica. La otra es ALAC, sin decodificador en el emulador.
-- **Avisos de lint:** 22 señalan versiones más nuevas, 1 el servicio exportado ([motivo](SECURITY.md#riesgos-aceptados)) y 1 una mejora de estilo.
+- **Avisos de lint:** casi todos señalan versiones más nuevas. Los demás son el servicio exportado ([motivo](SECURITY.md#riesgos-aceptados)), un recurso sin uso y una mejora de estilo.
 
 ## Reproducción
 
@@ -43,6 +44,25 @@
 | Tarjeta de la pantalla de bloqueo | Carátula de fondo, título, artista, progreso y tres controles | Revisión manual | 2026-12-24 | Android 16 no dibuja el álbum | Correcta |
 | Audífonos y Bluetooth reales | — | — | — | Requiere hardware | **No verificada** |
 | Marca sin carátula y corrección en vivo | — | — | — | Implementadas, sin prueba propia | **No verificada** |
+
+## Salidas de audio
+
+| Prueba | Resultado | Evidencia | Fecha | Observaciones | Estado |
+|---|---|---|---|---|---|
+| Buscar un equipo DLNA y enviarle la música | Suena desde el mismo punto y al volver continúa | `NetworkOutputTest`, `InterfaceTest` | 2026-12-24 | Equipo simulado en el emulador, con búsqueda por la red | Correcta |
+| Cola, pausa, saltos, volumen y mandos del equipo | Se reflejan en ambos sentidos | `NetworkOutputTest` | 2026-12-24 | Equipo simulado | Correcta |
+| Formato no admitido y equipo que desaparece | Se avisa; al perderse, queda en pausa en el teléfono | `NetworkOutputTest` | 2026-12-24 | Equipo simulado | Correcta |
+| Servidor de archivos y respuestas maliciosas | Solo atiende al equipo elegido; rechaza direcciones ajenas y DTD | `DlnaTest` | 2026-12-24 | | Correcta |
+| Selector de salida y ajustes de Bluetooth de Android | Se abren | Revisión manual | 2026-12-24 | Emulador, sin equipos vinculados | Correcta |
+| Echo con Alexa, altavoz Bluetooth o equipo DLNA reales | — | — | — | Requiere hardware | **No verificada** |
+
+## Apariencia
+
+| Prueba | Resultado | Evidencia | Fecha | Observaciones | Estado |
+|---|---|---|---|---|---|
+| Contraste | Suficiente en los 7 temas y en 3.000 combinaciones al azar | `AppearanceTest` | 2026-12-24 | Sobre fondo liso | Correcta |
+| Crear, aplicar y eliminar un tema | Según lo esperado | `InterfaceTest` | 2026-12-24 | | Correcta |
+| Tema claro, portada de fondo, transparencia y horizontal | Se leen bien | Revisión manual | 2026-12-24 | Sin medir la fluidez en un teléfono | Correcta |
 
 ## Modos de reproducción
 
@@ -126,11 +146,15 @@
 
 | Prueba | Resultado | Evidencia | Fecha | Observaciones | Estado |
 |---|---|---|---|---|---|
+| Debug 0.5.0 | Se instala y pasa las 41 pruebas de la aplicación | `adb install -r`, suite `:app` | 2026-12-24 | | Correcta |
+| Release 0.5.0 | Se instala, abre, busca equipos y cambia de tema | Copia firmada con la clave de depuración | 2026-12-24 | El APK entregado no está firmado. No se probó DLNA con esta variante | Correcta |
 | Debug 0.3.0 | Se instala y abre | `adb install -r` | 2026-12-24 | | Correcta |
 | Release 0.3.0 | Se instala, abre, reproduce y cambia de modo | Copia firmada con la clave de depuración | 2026-12-24 | El APK entregado no está firmado | Correcta |
 
 ## Fallos encontrados y resueltos
 
+- **Volumen DLNA perdido al conectar (0.5.0):** un cambio en ese instante no llegaba al equipo.
+- **Fondos de gris medio ilegibles (0.5.0):** ni el texto claro ni el oscuro contrastaban; la paleta ahora ajusta también el fondo.
 - **DSP sin efecto en FLAC y 24 bits:** Media3 omite los procesadores con salida float. Resuelto con `DspAudioSink`.
 - **Aleatorio incompleto:** podía saltarse canciones.
 - **Botón «Volver a las etiquetas originales» fuera de la pantalla:** la cabecera de edición ahora es fija.

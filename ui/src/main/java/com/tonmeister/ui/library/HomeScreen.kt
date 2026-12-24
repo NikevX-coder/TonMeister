@@ -124,11 +124,11 @@ private fun Lead(label: Int, tracks: List<Track>, app: AppViewModel, onMenu: (Tr
     val words: @Composable (Modifier) -> Unit = { m ->
         Row(m, verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
-                Text(stringResource(label), style = MaterialTheme.typography.labelLarge, color = TmColors.Cyan)
+                Text(stringResource(label), style = MaterialTheme.typography.labelLarge, color = TmColors.Accent)
                 Text(t.title, Modifier.padding(top = 2.dp), maxLines = 2, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.headlineLarge)
                 Text(
                     listOfNotNull(t.artist ?: stringResource(R.string.unknown_artist), t.album).joinToString(" · "), Modifier.padding(top = 4.dp),
-                    maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.bodyLarge, color = TmColors.GrayText,
+                    maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.bodyLarge, color = TmColors.Muted,
                 )
             }
             FilledIconButton(play, Modifier.padding(start = 16.dp).size(56.dp)) { Icon(Icons.Filled.PlayArrow, stringResource(R.string.play), Modifier.size(30.dp)) }
@@ -155,11 +155,11 @@ private fun LazyListScope.ranking(tracks: List<Track>?, app: AppViewModel, onMen
             Modifier.fillMaxWidth().combinedClickable(onLongClick = { onMenu(t) }) { app.player.play(tracks, i, shuffle = false) }.padding(horizontal = 16.dp, vertical = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Text("${i + 1}", Modifier.width(40.dp), style = MaterialTheme.typography.headlineLarge, color = TmColors.Gray)
+            Text("${i + 1}", Modifier.width(40.dp), style = MaterialTheme.typography.headlineLarge, color = TmColors.Outline)
             Artwork(t.artworkPath, Modifier.size(64.dp))
             Column(Modifier.weight(1f).padding(start = 16.dp)) {
                 Text(t.title, maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.titleMedium)
-                Text(t.artist ?: stringResource(R.string.unknown_artist), maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.bodySmall, color = TmColors.GrayText)
+                Text(t.artist ?: stringResource(R.string.unknown_artist), maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.bodySmall, color = TmColors.Muted)
             }
         }
     }
@@ -178,7 +178,7 @@ private fun LazyListScope.shelf(title: Int, tracks: List<Track>?, app: AppViewMo
                     Text(t.title, Modifier.padding(top = 8.dp), maxLines = 1, overflow = TextOverflow.Ellipsis, style = ItemTitle)
                     Text(
                         t.artist ?: stringResource(R.string.unknown_artist), maxLines = 1, overflow = TextOverflow.Ellipsis,
-                        style = MaterialTheme.typography.bodySmall, color = TmColors.GrayText,
+                        style = MaterialTheme.typography.bodySmall, color = TmColors.Muted,
                     )
                 }
             }
@@ -192,7 +192,7 @@ fun ScanBanner(scan: ScanState) {
     Column(Modifier.fillMaxWidth().padding(16.dp)) {
         Text(
             if (scan.total == 0) stringResource(R.string.scanning_start) else stringResource(R.string.scanning, scan.processed, scan.total),
-            style = MaterialTheme.typography.bodySmall, color = TmColors.GrayText,
+            style = MaterialTheme.typography.bodySmall, color = TmColors.Muted,
         )
         val bar = Modifier.fillMaxWidth().padding(top = 8.dp)
         if (scan.total == 0) LinearProgressIndicator(bar) else LinearProgressIndicator({ scan.processed.toFloat() / scan.total }, bar)
@@ -202,7 +202,7 @@ fun ScanBanner(scan: ScanState) {
 /** La biblioteca se conserva si el permiso se retira, pero sus archivos no se pueden abrir. */
 @Composable
 fun PermissionNotice(access: MusicAccess) = Row(
-    Modifier.padding(16.dp).fillMaxWidth().background(TmColors.Graphite, MaterialTheme.shapes.medium).padding(start = 16.dp, end = 8.dp, top = 8.dp, bottom = 8.dp),
+    Modifier.padding(16.dp).fillMaxWidth().background(TmColors.PanelGlass, MaterialTheme.shapes.medium).padding(start = 16.dp, end = 8.dp, top = 8.dp, bottom = 8.dp),
     verticalAlignment = Alignment.CenterVertically,
 ) {
     Text(stringResource(R.string.perm_lost), Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)

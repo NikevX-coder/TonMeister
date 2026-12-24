@@ -53,6 +53,7 @@ import com.tonmeister.ui.R
 import com.tonmeister.ui.common.TmSlider
 import com.tonmeister.ui.common.formatDb
 import com.tonmeister.ui.common.formatHz
+import com.tonmeister.ui.output.BypassNotice
 import com.tonmeister.ui.theme.TechnicalText
 import com.tonmeister.ui.theme.TmColors
 import java.util.Locale
@@ -76,14 +77,15 @@ internal fun Spectrum(vm: PlayerViewModel, saved: Float, track: Any?) {
     } } }
     val label = stringResource(R.string.spectrum_sensitivity)
     Column(Modifier.fillMaxSize().testTag("view_spectrum")) {
+        BypassNotice(Modifier.padding(bottom = 4.dp))
         Bars(frame, peaks, Modifier.fillMaxWidth().weight(1f))
         Row(Modifier.fillMaxWidth().padding(top = 4.dp), Arrangement.SpaceBetween) {
-            Text("40 Hz", style = TechnicalText, color = TmColors.GrayText)
-            Text("16 kHz", style = TechnicalText, color = TmColors.GrayText)
+            Text("40 Hz", style = TechnicalText, color = TmColors.Muted)
+            Text("16 kHz", style = TechnicalText, color = TmColors.Muted)
         }
         Guide(frame.excesses)
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Icon(Icons.Outlined.Tune, null, Modifier.size(18.dp), tint = TmColors.GrayText)
+            Icon(Icons.Outlined.Tune, null, Modifier.size(18.dp), tint = TmColors.Muted)
             TmSlider(
                 sensitivity, { sensitivity = it }, Modifier.weight(1f).padding(start = 12.dp).semantics { contentDescription = label },
                 onFinished = { vm.setSensitivity(sensitivity) },
@@ -119,7 +121,7 @@ private fun Bars(frame: SpectrumFrame, peaks: FloatArray, modifier: Modifier) {
             val h = maxOf(floor, v * size.height)
             val marked = frame.excesses.orEmpty().any { i in it.bars }
             // Graves en cian y agudos en violeta.
-            val color = if (marked) TmColors.Alert else lerp(TmColors.Cyan, TmColors.Violet, i / (bars.size - 1f).coerceAtLeast(1f))
+            val color = if (marked) TmColors.Alert else lerp(TmColors.Accent, TmColors.Secondary, i / (bars.size - 1f).coerceAtLeast(1f))
             val x = i * step + (step - width) / 2
             drawRoundRect(color, Offset(x, size.height - h), Size(width, h), CornerRadius(width / 2))
             val peak = peaks.getOrElse(i) { 0f } * size.height
@@ -138,16 +140,16 @@ private fun Guide(excesses: List<BandExcess>?) {
     ) {
         Column(Modifier.weight(1f)) {
             if (excesses.isNullOrEmpty()) Text(
-                stringResource(if (excesses == null) R.string.guide_listening else R.string.guide_clear), style = MaterialTheme.typography.bodySmall, color = TmColors.GrayText,
+                stringResource(if (excesses == null) R.string.guide_listening else R.string.guide_clear), style = MaterialTheme.typography.bodySmall, color = TmColors.Muted,
             )
             excesses.orEmpty().forEach { e ->
                 Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween) {
                     Text(stringResource(character(e.frequency)), Modifier.weight(1f), style = MaterialTheme.typography.bodySmall, color = TmColors.Alert, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    Text(stringResource(R.string.guide_cut, formatDb(-e.cutDb), formatHz(AudioSettings.GRAPHIC_FREQUENCIES[e.graphicBand])), style = TechnicalText, color = TmColors.Silver, maxLines = 1)
+                    Text(stringResource(R.string.guide_cut, formatDb(-e.cutDb), formatHz(AudioSettings.GRAPHIC_FREQUENCIES[e.graphicBand])), style = TechnicalText, color = TmColors.Soft, maxLines = 1)
                 }
             }
         }
-        Icon(Icons.Outlined.Info, null, Modifier.padding(start = 12.dp).size(18.dp), tint = TmColors.GrayText)
+        Icon(Icons.Outlined.Info, null, Modifier.padding(start = 12.dp).size(18.dp), tint = TmColors.Muted)
     }
     if (explaining) AlertDialog(
         { explaining = false }, { TextButton({ explaining = false }) { Text(stringResource(R.string.close)) } }, title = { Text(stringResource(R.string.guide_title)) },
@@ -161,7 +163,7 @@ private fun Guide(excesses: List<BandExcess>?) {
                         Text(stringResource(R.string.guide_parametric, formatHz(e.frequency), formatDb(-e.cutDb), "%.1f".format(Locale.ROOT, e.q)))
                     }
                 }
-                Text(stringResource(R.string.guide_explained), style = MaterialTheme.typography.bodySmall, color = TmColors.GrayText)
+                Text(stringResource(R.string.guide_explained), style = MaterialTheme.typography.bodySmall, color = TmColors.Muted)
             }
         },
     )

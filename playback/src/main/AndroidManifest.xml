@@ -3,6 +3,8 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK" />
     <uses-permission android:name="android.permission.WAKE_LOCK" />
+    <!-- Mantener la Wi-Fi activa mientras un equipo DLNA lee el archivo. No permite conocer ni cambiar redes. -->
+    <uses-permission android:name="android.permission.ACCESS_WIFI_STATE" />
 
     <application>
         <!-- Exportado: el sistema, los audífonos y Android Auto se conectan a la sesión multimedia. -->

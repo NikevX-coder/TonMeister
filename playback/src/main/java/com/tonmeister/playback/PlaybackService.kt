@@ -18,7 +18,9 @@ import androidx.media3.session.MediaSession.MediaItemsWithStartPosition
 import androidx.media3.session.MediaSessionService
 import com.google.common.util.concurrent.ListenableFuture
 import com.tonmeister.domain.library.LibraryRepository
+import com.tonmeister.dlna.Renderer
 import com.tonmeister.domain.playback.ListenTracker
+import com.tonmeister.domain.playback.NetworkOutputError
 import com.tonmeister.domain.playback.PlaybackError
 import com.tonmeister.domain.playback.QueueStore
 import dagger.hilt.android.AndroidEntryPoint
@@ -46,11 +48,17 @@ class PlaybackService : MediaSessionService() {
     @Inject lateinit var queueStore: QueueStore
     @Inject lateinit var errors: PlaybackErrors
     @Inject lateinit var engine: AudioEngine
+    @Inject lateinit var outputs: DlnaOutputs
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     /** Sobrevive al servicio para que la última escritura no se pierda al cerrarlo. */
     private val writes = CoroutineScope(SupervisorJob() + Dispatchers.IO.limitedParallelism(1))
+    /** Dueño de la cola. Con un equipo DLNA elegido queda en pausa y suena [remote]. */
     private lateinit var player: ExoPlayer
+    private var remote: DlnaPlayer? = null
+    private val active: Player get() = remote ?: player
+    private val playing = PlayingListener()
+    private val queue = QueueListener()
     private var session: MediaSession? = null
     private var ticker: Job? = null
     private var saveQueue: Job? = null
@@ -70,7 +78,8 @@ class PlaybackService : MediaSessionService() {
             .setHandleAudioBecomingNoisy(true)
             .setWakeMode(C.WAKE_MODE_LOCAL)
             .build()
-        player.addListener(Listener())
+        player.addListener(queue)
+        player.addListener(playing)
         player.addAnalyticsListener(engine.analytics)
         session = MediaSession.Builder(this, player)
             .setCallback(SessionCallback())
@@ -80,6 +89,36 @@ class PlaybackService : MediaSessionService() {
         setMediaNotificationProvider(DefaultMediaNotificationProvider(this).apply { setSmallIcon(R.drawable.ic_playback_notification) })
         scope.launch { restoreQueue() }
         scope.launch { followEdits() }
+        outputs.onVolume = { value -> remote?.setDeviceVolume(value, 0) }
+        scope.launch { outputs.target.collect(::moveTo) }
+    }
+
+    /** Traslada la reproducción al equipo elegido, o de vuelta, sin perder cola, posición ni sesión. */
+    private fun moveTo(renderer: Renderer?) {
+        val from = active
+        if (renderer == null && remote == null) return
+        val wasPlaying = from.playWhenReady && from.playbackState != Player.STATE_ENDED
+        from.removeListener(playing)
+        val position = remote?.finish() ?: player.currentPosition
+        player.playWhenReady = false
+        listens.onPlayingChanged(false)
+        remote = renderer?.let { r ->
+            DlnaPlayer(
+                this, player, r, outputs.state.value.volume, outputs::volumeChanged,
+                onError = { errors.report(it, player.currentMediaItem?.mediaMetadata?.title?.toString()) },
+                // Lo que se oía en otra habitación no debe empezar a sonar de golpe en el teléfono.
+                onLost = { remote?.pause(); outputs.leave(NetworkOutputError.LOST) },
+            )
+        }
+        active.addListener(playing)
+        session?.player = active
+        remote?.start(wasPlaying, position) ?: run {
+            player.seekTo(position)
+            if (player.playbackState == Player.STATE_IDLE) player.prepare()
+            player.playWhenReady = wasPlaying
+            // Lo que el equipo admitía puede no admitirlo el teléfono.
+            queue.onTracksChanged(player.currentTracks)
+        }
     }
 
     /** Una corrección o una portada nueva llegan a la pantalla de bloqueo sin cortar lo que suena. */
@@ -154,7 +193,8 @@ class PlaybackService : MediaSessionService() {
             library.tracksByIds(items.mapNotNull { it.mediaId.toLongOrNull() }).map { it.toMediaItem() }
     }
 
-    private inner class Listener : Player.Listener {
+    /** Sigue a lo que suena, sea el teléfono o un equipo DLNA. */
+    private inner class PlayingListener : Player.Listener {
         override fun onIsPlayingChanged(isPlaying: Boolean) {
             listens.onPlayingChanged(isPlaying)
             ticker?.cancel()
@@ -162,7 +202,7 @@ class PlaybackService : MediaSessionService() {
                 consecutiveErrors = 0
                 ticker = scope.launch {
                     while (isActive) {
-                        currentDuration = player.duration.orZero()
+                        currentDuration = active.duration.orZero()
                         delay(POSITION_SAVE_MS)
                         savePosition()
                     }
@@ -172,6 +212,15 @@ class PlaybackService : MediaSessionService() {
             }
         }
 
+        override fun onPlaybackStateChanged(playbackState: Int) {
+            if (playbackState != Player.STATE_ENDED) return
+            recordListen(null)
+            // Al volver, la cola terminada empieza por el principio y no en el último segundo.
+            writes.launch { queueStore.savePosition(0, 0) }
+        }
+    }
+
+    private inner class QueueListener : Player.Listener {
         override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
             recordListen(mediaItem?.mediaId?.toLongOrNull())
             currentId.value = mediaItem?.mediaId?.toLongOrNull()
@@ -200,21 +249,15 @@ class PlaybackService : MediaSessionService() {
         }
         override fun onRepeatModeChanged(repeatMode: Int) = saveModes()
 
-        override fun onPlaybackStateChanged(playbackState: Int) {
-            if (playbackState != Player.STATE_ENDED) return
-            recordListen(null)
-            // Al volver, la cola terminada empieza por el principio y no en el último segundo.
-            writes.launch { queueStore.savePosition(0, 0) }
-        }
-
         /** Sin decodificador, ExoPlayer no da error: avanzaría en silencio hasta el final de la pista. */
         override fun onTracksChanged(tracks: Tracks) {
-            if (tracks.isEmpty || tracks.isTypeSupported(C.TRACK_TYPE_AUDIO)) return
+            // El equipo DLNA puede admitir lo que este teléfono no.
+            if (remote != null || tracks.isEmpty || tracks.isTypeSupported(C.TRACK_TYPE_AUDIO)) return
             player.stop()
             skipFailed(PlaybackError.Kind.UNSUPPORTED_FORMAT)
         }
 
-        override fun onPlayerError(error: PlaybackException) = skipFailed(error.kind())
+        override fun onPlayerError(error: PlaybackException) { if (remote == null) skipFailed(error.kind()) }
 
         private fun skipFailed(kind: PlaybackError.Kind) {
             errors.report(kind, player.currentMediaItem?.mediaMetadata?.title?.toString())
@@ -242,9 +285,9 @@ class PlaybackService : MediaSessionService() {
     }
 
     private fun savePosition() {
-        if (player.mediaItemCount == 0 || player.playbackState == Player.STATE_ENDED) return
+        if (player.mediaItemCount == 0 || active.playbackState == Player.STATE_ENDED) return
         val index = player.currentMediaItemIndex
-        val position = player.currentPosition
+        val position = active.currentPosition
         writes.launch { queueStore.savePosition(index, position) }
     }
 
@@ -258,6 +301,9 @@ class PlaybackService : MediaSessionService() {
         savePosition()
         recordListen(null)
         scope.cancel()
+        outputs.onVolume = null
+        remote?.finish()
+        if (remote != null) outputs.leave(null)
         session?.release()
         session = null
         player.removeAnalyticsListener(engine.analytics)

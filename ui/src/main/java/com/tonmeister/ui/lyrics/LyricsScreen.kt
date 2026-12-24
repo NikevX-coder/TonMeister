@@ -176,8 +176,8 @@ fun LyricsPanel(modifier: Modifier = Modifier, vm: LyricsViewModel = hiltViewMod
 private fun Synced(l: Lyrics, vm: LyricsViewModel) {
     val active by vm.activeLine.collectAsStateWithLifecycle()
     val list = rememberLazyListState()
-    // La línea actual se ilumina con un resplandor cian muy contenido.
-    val lit = MaterialTheme.typography.headlineMedium.copy(shadow = Shadow(TmColors.Cyan.copy(alpha = 0.55f), blurRadius = 22f))
+    // La línea actual se ilumina con un resplandor muy contenido, si está activado.
+    val lit = MaterialTheme.typography.headlineMedium.copy(shadow = if (TmColors.glow) Shadow(TmColors.Accent.copy(alpha = 0.55f), blurRadius = 22f) else null)
     LaunchedEffect(active) {
         // No arrebata el desplazamiento al usuario mientras explora la letra.
         if (active < 0 || list.isScrollInProgress) return@LaunchedEffect
@@ -189,7 +189,7 @@ private fun Synced(l: Lyrics, vm: LyricsViewModel) {
     Column(Modifier.fillMaxSize()) {
         LazyColumn(Modifier.weight(1f), list, contentPadding = PaddingValues(vertical = 40.dp)) {
             itemsIndexed(l.synced) { i, line ->
-                val color by animateColorAsState(if (i == active) TmColors.White else TmColors.Gray, tween(280), label = "line")
+                val color by animateColorAsState(if (i == active) TmColors.Text else TmColors.Outline, tween(280), label = "line")
                 Text(
                     line.text.ifEmpty { "♪" },
                     Modifier.fillMaxWidth().clickable { vm.player.seekTo(line.timeMs + l.offsetMs) }.padding(horizontal = 20.dp, vertical = 10.dp),
@@ -200,7 +200,7 @@ private fun Synced(l: Lyrics, vm: LyricsViewModel) {
         }
         Row(Modifier.fillMaxWidth(), Arrangement.Center, Alignment.CenterVertically) {
             IconButton({ vm.shift(-250) }) { Icon(Icons.Outlined.Remove, stringResource(R.string.lyrics_earlier)) }
-            Text(stringResource(R.string.lyrics_offset, "%+.2f s".format(Locale.ROOT, l.offsetMs / 1000.0)), style = TechnicalText, color = TmColors.GrayText)
+            Text(stringResource(R.string.lyrics_offset, "%+.2f s".format(Locale.ROOT, l.offsetMs / 1000.0)), style = TechnicalText, color = TmColors.Muted)
             IconButton({ vm.shift(250) }) { Icon(Icons.Outlined.Add, stringResource(R.string.lyrics_later)) }
         }
     }
@@ -213,13 +213,13 @@ private fun sourceName(s: LyricsSource) = stringResource(
 
 @Composable
 private fun Footer(l: Lyrics, modifier: Modifier = Modifier) = Column(modifier.padding(top = 24.dp)) {
-    Text(stringResource(R.string.lyrics_from, sourceName(l.source)), style = MaterialTheme.typography.bodySmall, color = TmColors.GrayText)
-    if (!l.verified) Text(stringResource(R.string.lyrics_unverified), style = MaterialTheme.typography.bodySmall, color = TmColors.Cyan)
+    Text(stringResource(R.string.lyrics_from, sourceName(l.source)), style = MaterialTheme.typography.bodySmall, color = TmColors.Muted)
+    if (!l.verified) Text(stringResource(R.string.lyrics_unverified), style = MaterialTheme.typography.bodySmall, color = TmColors.Accent)
 }
 
 @Composable
 private fun Options(options: List<ScoredLyrics>, onChoose: (ScoredLyrics) -> Unit) = LazyColumn {
-    item { Text(stringResource(R.string.lyrics_choose), Modifier.padding(16.dp), color = TmColors.GrayText) }
+    item { Text(stringResource(R.string.lyrics_choose), Modifier.padding(16.dp), color = TmColors.Muted) }
     items(options, { it.candidate.externalId }) { o ->
         val c = o.candidate
         val kind = stringResource(if (c.instrumental) R.string.lyrics_kind_instrumental else if (c.lrc != null) R.string.lyrics_kind_synced else R.string.lyrics_kind_plain)

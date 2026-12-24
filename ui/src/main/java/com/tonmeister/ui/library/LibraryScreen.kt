@@ -110,7 +110,7 @@ fun LibraryScreen(
             itemsIndexed(LibraryTab.entries) { i, tab ->
                 FilterChip(
                     pager.currentPage == i, { scope.launch { pager.animateScrollToPage(i) } }, { Text(stringResource(tab.label)) }, border = null,
-                    colors = FilterChipDefaults.filterChipColors(labelColor = TmColors.GrayText, selectedContainerColor = TmColors.GraphiteHigh, selectedLabelColor = TmColors.Cyan),
+                    colors = FilterChipDefaults.filterChipColors(labelColor = TmColors.Muted, selectedContainerColor = TmColors.PanelHigh, selectedLabelColor = TmColors.Accent),
                 )
             }
         }
@@ -228,7 +228,7 @@ fun <T> TileGrid(
 fun Tile(title: String, detail: String, image: Any?, kind: GroupKind) = Column(Modifier.fillMaxWidth()) {
     Artwork(image, Modifier.fillMaxWidth().aspectRatio(1f), groupIcon(kind))
     Text(title, Modifier.padding(top = 10.dp), maxLines = 1, overflow = TextOverflow.Ellipsis, style = ItemTitle)
-    Text(detail, maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.bodySmall, color = TmColors.GrayText)
+    Text(detail, maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.bodySmall, color = TmColors.Muted)
 }
 
 @Composable
@@ -277,7 +277,7 @@ private fun Duplicates(app: AppViewModel, vm: LibraryViewModel, onMenu: (Track) 
                 item(key = "g$g") {
                     Text(
                         stringResource(if (group.reason == DuplicateReason.SAME_FILE_CONTENT) R.string.dup_exact else R.string.dup_recording),
-                        Modifier.padding(start = 16.dp, top = 16.dp, bottom = 4.dp), color = TmColors.Cyan, style = MaterialTheme.typography.labelLarge,
+                        Modifier.padding(start = 16.dp, top = 16.dp, bottom = 4.dp), color = TmColors.Accent, style = MaterialTheme.typography.labelLarge,
                     )
                 }
                 itemsIndexed(group.tracks, { _, t -> "$g-${t.id}" }) { i, t ->

@@ -29,12 +29,12 @@ fun Wordmark(modifier: Modifier = Modifier) = Row(modifier, verticalAlignment = 
     Column(Modifier.padding(start = 14.dp).weight(1f, fill = false)) {
         BasicText(
             stringResource(R.string.brand), Modifier.semantics { heading() }, maxLines = 1, softWrap = false,
-            style = MaterialTheme.typography.titleLarge.copy(color = TmColors.Silver, letterSpacing = .16.em, lineHeight = TextUnit.Unspecified),
+            style = MaterialTheme.typography.titleLarge.copy(color = TmColors.Soft, letterSpacing = .16.em, lineHeight = TextUnit.Unspecified),
             autoSize = TextAutoSize.StepBased(14.sp, 24.sp, .5.sp),
         )
         BasicText(
             stringResource(R.string.tagline).uppercase(), Modifier.padding(top = 4.dp), maxLines = 1, softWrap = false,
-            style = MaterialTheme.typography.labelMedium.copy(color = TmColors.GrayText, letterSpacing = .08.em, lineHeight = TextUnit.Unspecified),
+            style = MaterialTheme.typography.labelMedium.copy(color = TmColors.Muted, letterSpacing = .08.em, lineHeight = TextUnit.Unspecified),
             autoSize = TextAutoSize.StepBased(8.sp, 11.sp, .25.sp),
         )
     }

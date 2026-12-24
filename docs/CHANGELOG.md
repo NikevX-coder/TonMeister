@@ -1,5 +1,18 @@
 # Cambios
 
+## 0.5.0 — 2026-12-24
+
+### Añadido
+
+- **Selector de salida** en el reproductor y en Ajustes: altavoces, audífonos y Echo con Alexa por Bluetooth, y equipos DLNA de la red local.
+- **Reproducción en equipos DLNA:** cola, progreso, pausa, saltos y volumen del equipo desde Tonmeister. Al volver, sigue por donde iba.
+- **Apariencia:** siete temas, uno de ellos claro, y hasta 20 propios con cinco colores a elegir.
+- **Fondo y transparencias:** liso, degradado o la portada desenfocada; paneles y barras translúcidos; resplandores opcionales.
+
+### Cambiado
+
+- Los tonos de texto y los intermedios se calculan a partir del tema para que siempre haya contraste. El tema original conserva los suyos.
+
 ## 0.4.0 — 2026-12-24
 
 ### Añadido

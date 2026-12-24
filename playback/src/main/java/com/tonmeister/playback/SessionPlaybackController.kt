@@ -10,6 +10,7 @@ import androidx.media3.session.SessionToken
 import com.tonmeister.domain.audio.AudioEngineMonitor
 import com.tonmeister.domain.audio.ResponseCalculator
 import com.tonmeister.domain.model.Track
+import com.tonmeister.domain.playback.AudioOutputs
 import com.tonmeister.domain.playback.PlaybackController
 import com.tonmeister.domain.playback.PlaybackState
 import com.tonmeister.domain.playback.QueueItem
@@ -172,6 +173,7 @@ class SessionPlaybackController @Inject constructor(
 @InstallIn(SingletonComponent::class)
 interface PlaybackModule {
     @Binds fun controller(impl: SessionPlaybackController): PlaybackController
+    @Binds fun outputs(impl: DlnaOutputs): AudioOutputs
     @Binds fun monitor(impl: AudioEngine): AudioEngineMonitor
     @Binds fun spectrum(impl: AudioEngine): SpectrumMonitor
 

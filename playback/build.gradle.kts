@@ -28,6 +28,7 @@ android {
 dependencies {
     api(project(":domain"))
     implementation(project(":dsp"))
+    implementation(project(":dlna"))
     implementation(libs.androidx.core)
     implementation(libs.media3.exoplayer)
     implementation(libs.media3.session)

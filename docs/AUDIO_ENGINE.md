@@ -66,7 +66,8 @@ Dentro del DSP: preamplificación → paso alto y bajo → graves → 10 bandas 
 
 - **AudioFlinger** suele mezclar a una frecuencia fija. En el emulador es 48 kHz, así que el resto se remuestrea.
 - **DAC USB:** la app muestra las frecuencias bit-perfect que declara el dispositivo, pero no activa esa salida. Sin probar.
-- **Bluetooth:** el códec recomprime el audio y lo elige el sistema. Sin probar.
+- **Bluetooth:** el códec recomprime el audio y lo elige el sistema. El ecualizador se aplica antes. Sin probar.
+- **DLNA:** el equipo recibe el archivo original y lo decodifica. No intervienen el DSP, el espectro ni los medidores.
 - **Offload:** desactivado, porque impediría procesar el sonido.
 
 ## Limitaciones conocidas

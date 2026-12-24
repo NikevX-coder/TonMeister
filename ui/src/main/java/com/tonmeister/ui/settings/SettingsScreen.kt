@@ -20,8 +20,10 @@ import androidx.compose.material.icons.outlined.History
 import androidx.compose.material.icons.outlined.Key
 import androidx.compose.material.icons.outlined.Link
 import androidx.compose.material.icons.outlined.LinkOff
+import androidx.compose.material.icons.outlined.Palette
 import androidx.compose.material.icons.outlined.Refresh
 import androidx.compose.material.icons.outlined.RestartAlt
+import androidx.compose.material.icons.outlined.SpeakerGroup
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.ListItem
@@ -65,6 +67,7 @@ import com.tonmeister.ui.common.ScreenHeader
 import com.tonmeister.ui.library.MusicAccess
 import com.tonmeister.ui.library.PermissionCard
 import com.tonmeister.ui.library.ScanBanner
+import com.tonmeister.ui.output.OutputSheet
 import com.tonmeister.ui.spotify.spotifyMessage
 import com.tonmeister.ui.theme.TmColors
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -98,9 +101,10 @@ class SettingsViewModel @Inject constructor(
 }
 
 @Composable
-fun SettingsScreen(app: AppViewModel, access: MusicAccess, onFolders: () -> Unit, vm: SettingsViewModel = hiltViewModel()) {
+fun SettingsScreen(app: AppViewModel, access: MusicAccess, onFolders: () -> Unit, onAppearance: () -> Unit, vm: SettingsViewModel = hiltViewModel()) {
     val scan by app.scan.collectAsStateWithLifecycle()
     val folders by vm.folders.collectAsStateWithLifecycle()
+    var choosing by remember { mutableStateOf(false) }
     var enterKey by remember { mutableStateOf(false) }
     var confirmHistory by remember { mutableStateOf(false) }
     val net by vm.onlineSettings.collectAsStateWithLifecycle()
@@ -108,6 +112,10 @@ fun SettingsScreen(app: AppViewModel, access: MusicAccess, onFolders: () -> Unit
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(bottom = 24.dp)) {
         ScreenHeader(stringResource(R.string.nav_settings))
         if (!access.granted) PermissionCard(access)
+        Panel(R.string.set_look_sound) {
+            Item(Icons.Outlined.Palette, stringResource(R.string.look_title), stringResource(R.string.look_desc), onClick = onAppearance)
+            Item(Icons.Outlined.SpeakerGroup, stringResource(R.string.out_title), stringResource(R.string.out_desc)) { choosing = true }
+        }
         Panel(R.string.set_library) {
             ScanBanner(scan)
             ScanResult(scan)
@@ -129,7 +137,7 @@ fun SettingsScreen(app: AppViewModel, access: MusicAccess, onFolders: () -> Unit
             Item(Icons.Outlined.CreateNewFolder, stringResource(R.string.set_add_folder), onClick = access.pickFolder)
         }
         Panel(R.string.set_online) {
-            Text(stringResource(R.string.set_online_note), Modifier.padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 4.dp), style = MaterialTheme.typography.bodySmall, color = TmColors.GrayText)
+            Text(stringResource(R.string.set_online_note), Modifier.padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 4.dp), style = MaterialTheme.typography.bodySmall, color = TmColors.Muted)
             ServiceToggle(Provider.MUSICBRAINZ, R.string.set_musicbrainz_desc, net.musicBrainz, vm)
             ServiceToggle(Provider.COVER_ART_ARCHIVE, R.string.set_caa_desc, net.coverArt, vm)
             ServiceToggle(Provider.LRCLIB, R.string.set_lrclib_desc, net.lyrics, vm)
@@ -155,6 +163,7 @@ fun SettingsScreen(app: AppViewModel, access: MusicAccess, onFolders: () -> Unit
         }
         AboutSection(vm)
     }
+    if (choosing) OutputSheet(true, { choosing = false })
     if (enterKey) NameDialog(stringResource(R.string.set_audiodb_key), stringResource(R.string.set_audiodb_key), onDismiss = { enterKey = false }) { vm.setKey(it); enterKey = false }
     if (confirmHistory) ConfirmDialog(stringResource(R.string.set_clear_history_confirm), stringResource(R.string.delete), { confirmHistory = false }) { vm.clearHistory() }
 }
@@ -176,21 +185,21 @@ private fun ScanResult(scan: ScanState) {
         ScanState.PermissionRequired -> stringResource(R.string.scan_permission)
         else -> return
     }
-    Text(text, Modifier.padding(horizontal = 16.dp, vertical = 6.dp), style = MaterialTheme.typography.bodySmall, color = TmColors.GrayText)
+    Text(text, Modifier.padding(horizontal = 16.dp, vertical = 6.dp), style = MaterialTheme.typography.bodySmall, color = TmColors.Muted)
 }
 
-/** Grupo de ajustes sobre un panel oscuro. */
+/** Grupo de ajustes sobre un panel. */
 @Composable
 internal fun Panel(title: Int, content: @Composable ColumnScope.() -> Unit) = Column(Modifier.padding(start = 16.dp, end = 16.dp, top = 20.dp)) {
-    Text(stringResource(title), Modifier.padding(start = 4.dp, bottom = 8.dp).semantics { heading() }, color = TmColors.GrayText, style = MaterialTheme.typography.labelLarge)
-    Column(Modifier.fillMaxWidth().clip(MaterialTheme.shapes.large).background(TmColors.Graphite).padding(vertical = 4.dp), content = content)
+    Text(stringResource(title), Modifier.padding(start = 4.dp, bottom = 8.dp).semantics { heading() }, color = TmColors.Muted, style = MaterialTheme.typography.labelLarge)
+    Column(Modifier.fillMaxWidth().clip(MaterialTheme.shapes.large).background(TmColors.PanelGlass).padding(vertical = 4.dp), content = content)
 }
 
 @Composable
 internal fun Item(icon: ImageVector?, title: String, detail: String? = null, trailing: (@Composable () -> Unit)? = null, onClick: (() -> Unit)? = null) = ListItem(
     headlineContent = { Text(title) },
-    supportingContent = detail?.let { { Text(it, color = TmColors.GrayText) } },
-    leadingContent = icon?.let { { Icon(it, null, tint = TmColors.Silver) } },
+    supportingContent = detail?.let { { Text(it, color = TmColors.Muted) } },
+    leadingContent = icon?.let { { Icon(it, null, tint = TmColors.Soft) } },
     trailingContent = trailing,
     colors = ListItemDefaults.colors(containerColor = Color.Transparent),
     modifier = if (onClick == null) Modifier else Modifier.clickable(onClick = onClick),

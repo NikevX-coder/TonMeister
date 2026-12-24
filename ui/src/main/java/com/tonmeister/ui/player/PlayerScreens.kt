@@ -91,6 +91,8 @@ import com.tonmeister.ui.common.ScreenHeader
 import com.tonmeister.ui.common.TmSlider
 import com.tonmeister.ui.common.describe
 import com.tonmeister.ui.common.formatDuration
+import com.tonmeister.ui.output.ActiveOutput
+import com.tonmeister.ui.output.OutputButton
 import com.tonmeister.ui.spotify.SpotifyPane
 import com.tonmeister.ui.spotify.SpotifyTrackSheet
 import com.tonmeister.ui.theme.TechnicalText
@@ -124,8 +126,8 @@ private fun fraction(position: Long, duration: Long) = if (duration > 0) (positi
 fun MiniPlayer(app: AppViewModel, vm: PlayerViewModel, onOpen: () -> Unit) {
     val s = sounding(app, vm) ?: return
     val label = stringResource(R.string.open_player)
-    Column(Modifier.fillMaxWidth().background(TmColors.Graphite).testTag("mini_player")) {
-        LinearProgressIndicator(s.progress, Modifier.fillMaxWidth().height(2.dp), trackColor = TmColors.GraphiteHigh, drawStopIndicator = {}, gapSize = 0.dp)
+    Column(Modifier.fillMaxWidth().background(TmColors.PanelGlass).testTag("mini_player")) {
+        LinearProgressIndicator(s.progress, Modifier.fillMaxWidth().height(2.dp), trackColor = TmColors.PanelHigh, drawStopIndicator = {}, gapSize = 0.dp)
         Row(
             Modifier.fillMaxWidth().clickable(onClickLabel = label, onClick = onOpen).padding(start = 12.dp, top = 8.dp, bottom = 8.dp, end = 4.dp),
             verticalAlignment = Alignment.CenterVertically,
@@ -134,7 +136,7 @@ fun MiniPlayer(app: AppViewModel, vm: PlayerViewModel, onOpen: () -> Unit) {
                 Text(s.title, maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.titleMedium)
                 Text(
                     listOfNotNull(s.artist ?: stringResource(R.string.unknown_artist), if (s.spotify) stringResource(R.string.source_spotify) else null).joinToString(" · "),
-                    maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.bodySmall, color = TmColors.GrayText,
+                    maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.bodySmall, color = TmColors.Muted,
                 )
             }
             IconButton(s.toggle) { Icon(if (s.playing) Icons.Filled.Pause else Icons.Filled.PlayArrow, stringResource(if (s.playing) R.string.pause else R.string.play)) }
@@ -150,13 +152,13 @@ fun NowPlayingButton(app: AppViewModel, vm: PlayerViewModel, selected: Boolean, 
     val description = if (s == null) stringResource(R.string.nothing_playing) else stringResource(R.string.now_playing_title, s.title)
     val scale by animateFloatAsState(if (s?.playing == true) 1f else 0.9f, label = "now_playing")
     Box(
-        modifier.size(60.dp).graphicsLayer { scaleX = scale; scaleY = scale }.clip(CircleShape).background(TmColors.Graphite)
+        modifier.size(60.dp).graphicsLayer { scaleX = scale; scaleY = scale }.clip(CircleShape).background(TmColors.Panel)
             .selectable(selected, role = Role.Tab, onClick = onClick).testTag("now_playing_button").semantics { contentDescription = description },
         Alignment.Center,
     ) {
-        if (s == null || s.spotify) Icon(painterResource(R.drawable.tm_monochrome), null, Modifier.size(30.dp), tint = TmColors.Silver)
+        if (s == null || s.spotify) Icon(painterResource(R.drawable.tm_monochrome), null, Modifier.size(30.dp), tint = TmColors.Soft)
         else Artwork(s.artwork, Modifier.size(50.dp).clip(CircleShape))
-        if (s != null) CircularProgressIndicator(s.progress, Modifier.fillMaxSize(), color = TmColors.Cyan, strokeWidth = 3.dp, trackColor = TmColors.GraphiteHigh, gapSize = 0.dp)
+        if (s != null) CircularProgressIndicator(s.progress, Modifier.fillMaxSize(), color = TmColors.Accent, strokeWidth = 3.dp, trackColor = TmColors.PanelHigh, gapSize = 0.dp)
     }
 }
 
@@ -185,6 +187,7 @@ fun NowPlayingScreen(
         }
         ScreenHeader(stringResource(R.string.now_playing), onBack) {
             if (wide) sources(Modifier.width(300.dp))
+            if (prefs != null) OutputButton(network = prefs.source == MusicSource.LOCAL)
             if (prefs?.source == MusicSource.LOCAL) IconButton(onQueue) { Icon(Icons.AutoMirrored.Outlined.QueueMusic, stringResource(R.string.queue)) }
             track?.takeIf { prefs?.source == MusicSource.LOCAL }?.let { t -> IconButton({ onTrackMenu(t) }) { Icon(Icons.Outlined.MoreVert, stringResource(R.string.more_options)) } }
             if (prefs?.source == MusicSource.SPOTIFY && remote.playback != null) {
@@ -248,14 +251,14 @@ internal fun PlayerLayout(square: Boolean, visual: @Composable (Modifier) -> Uni
 internal fun PlayerHeading(title: String, subtitle: String, technical: String?, favorite: Boolean?, onFavorite: () -> Unit) = Row(verticalAlignment = Alignment.CenterVertically) {
     Column(Modifier.weight(1f)) {
         Text(title, style = MaterialTheme.typography.headlineMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
-        Text(subtitle, Modifier.padding(top = 2.dp), style = MaterialTheme.typography.bodyLarge, color = TmColors.GrayText, maxLines = 1, overflow = TextOverflow.Ellipsis)
-        if (!technical.isNullOrEmpty()) Text(technical, Modifier.padding(top = 4.dp), style = TechnicalText, color = TmColors.Gold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Text(subtitle, Modifier.padding(top = 2.dp), style = MaterialTheme.typography.bodyLarge, color = TmColors.Muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        if (!technical.isNullOrEmpty()) Text(technical, Modifier.padding(top = 4.dp), style = TechnicalText, color = TmColors.Detail, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
     if (favorite != null) IconButton(onFavorite) {
         Icon(
             if (favorite) Icons.Filled.Favorite else Icons.Outlined.FavoriteBorder,
             stringResource(if (favorite) R.string.favorite_remove else R.string.favorite_add),
-            tint = if (favorite) TmColors.Cyan else TmColors.Silver,
+            tint = if (favorite) TmColors.Accent else TmColors.Soft,
         )
     }
 }
@@ -267,7 +270,7 @@ internal fun Transport(
     onToggle: () -> Unit, onPrevious: () -> Unit, onNext: () -> Unit, onShuffle: () -> Unit, onRepeat: () -> Unit,
     canPrevious: Boolean = true, canNext: Boolean = true, canShuffle: Boolean = true, canRepeat: Boolean = true,
 ) = Row(Modifier.fillMaxWidth().padding(vertical = 8.dp), Arrangement.SpaceBetween, Alignment.CenterVertically) {
-    @Composable fun tint(on: Boolean, enabled: Boolean) = if (!enabled) TmColors.Gray.copy(alpha = 0.5f) else if (on) TmColors.Cyan else TmColors.GrayText
+    @Composable fun tint(on: Boolean, enabled: Boolean) = if (!enabled) TmColors.Outline.copy(alpha = 0.5f) else if (on) TmColors.Accent else TmColors.Muted
     IconButton(onShuffle, enabled = canShuffle) {
         Icon(Icons.Outlined.Shuffle, stringResource(if (shuffle) R.string.shuffle_on else R.string.shuffle), tint = tint(shuffle, canShuffle))
     }
@@ -292,6 +295,7 @@ private fun Details(
     PlayerHeading(
         current.title, listOfNotNull(current.artist ?: stringResource(R.string.unknown_artist), track?.album).joinToString(" · "), track?.format?.describe(), track?.favorite,
     ) { track?.let(app::toggleFavorite) }
+    ActiveOutput()
     val position by app.player.positionMs.collectAsStateWithLifecycle(0L)
     SeekBar(state.index, position, state.durationMs, onSeek = app.player::seekTo)
     Transport(
@@ -301,16 +305,16 @@ private fun Details(
     views()
     Row(Modifier.fillMaxWidth(), Arrangement.SpaceEvenly) {
         extraActions()
-        IconButton(onAudioLab) { Icon(Icons.Outlined.GraphicEq, stringResource(R.string.nav_audio_lab), tint = TmColors.Silver) }
+        IconButton(onAudioLab) { Icon(Icons.Outlined.GraphicEq, stringResource(R.string.nav_audio_lab), tint = TmColors.Soft) }
     }
 }
 
 @Composable
 internal fun PlayButton(playing: Boolean, busy: Boolean, onClick: () -> Unit) = FilledIconButton(
     onClick, Modifier.size(72.dp), shape = CircleShape,
-    colors = IconButtonDefaults.filledIconButtonColors(containerColor = TmColors.Cyan, contentColor = TmColors.Black),
+    colors = IconButtonDefaults.filledIconButtonColors(containerColor = TmColors.Accent, contentColor = TmColors.OnAccent),
 ) {
-    if (busy) CircularProgressIndicator(Modifier.size(32.dp), color = TmColors.Black)
+    if (busy) CircularProgressIndicator(Modifier.size(32.dp), color = TmColors.OnAccent)
     else Icon(if (playing) Icons.Filled.Pause else Icons.Filled.PlayArrow, stringResource(if (playing) R.string.pause else R.string.play), Modifier.size(40.dp))
 }
 
@@ -331,8 +335,8 @@ internal fun SeekBar(item: Any, position: Long, durationMs: Long, onSeek: (Long)
         onFinished = { dragging?.let { onSeek(it.toLong()) }; touching = false },
     )
     Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween) {
-        Text(formatDuration(shown), style = TechnicalText, color = TmColors.GrayText)
-        Text(formatDuration(durationMs), style = TechnicalText, color = TmColors.GrayText)
+        Text(formatDuration(shown), style = TechnicalText, color = TmColors.Muted)
+        Text(formatDuration(durationMs), style = TechnicalText, color = TmColors.Muted)
     }
 }
 
@@ -354,8 +358,8 @@ fun QueueScreen(app: AppViewModel, onBack: () -> Unit) {
                 ) {
                     Box(Modifier.size(44.dp)) { Artwork(item.artworkUri, Modifier.fillMaxSize()) }
                     Column(Modifier.weight(1f).padding(horizontal = 12.dp)) {
-                        Text(item.title, maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.titleMedium, color = if (i == state.index) TmColors.Cyan else TmColors.White)
-                        Text(item.artist ?: stringResource(R.string.unknown_artist), maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.bodySmall, color = TmColors.GrayText)
+                        Text(item.title, maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.titleMedium, color = if (i == state.index) TmColors.Accent else TmColors.Text)
+                        Text(item.artist ?: stringResource(R.string.unknown_artist), maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.bodySmall, color = TmColors.Muted)
                     }
                     IconButton({ app.player.moveInQueue(i, i - 1) }, enabled = i > 0) { Icon(Icons.Outlined.ArrowUpward, stringResource(R.string.move_up), Modifier.size(20.dp)) }
                     IconButton({ app.player.moveInQueue(i, i + 1) }, enabled = i < state.queue.lastIndex) { Icon(Icons.Outlined.ArrowDownward, stringResource(R.string.move_down), Modifier.size(20.dp)) }

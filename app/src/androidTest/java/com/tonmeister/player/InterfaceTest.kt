@@ -29,6 +29,9 @@ import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextReplacement
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.compose.ui.graphics.Color
+import com.tonmeister.dlna.FakeRenderer
+import com.tonmeister.domain.appearance.Appearance
 import com.tonmeister.domain.player.MusicSource
 import com.tonmeister.domain.player.PlayerView
 import com.tonmeister.domain.audio.AudioMode
@@ -38,6 +41,7 @@ import com.tonmeister.player.TestLibrary.await
 import com.tonmeister.testing.TestMedia
 import com.tonmeister.ui.R
 import com.tonmeister.ui.nav.TopDestination
+import com.tonmeister.ui.theme.TmColors
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.After
@@ -302,6 +306,42 @@ class InterfaceTest {
         click(icon(R.string.playlist_delete))
         click(hasText(s(R.string.delete)))
         ui.waitUntilDoesNotExist(hasText("Lista de prueba"), 10_000)
+    }
+
+    @Test fun crear_un_tema_lo_aplica_y_eliminarlo_devuelve_el_original() {
+        runBlocking { app.appearance().update { Appearance() } }
+        go(TopDestination.SETTINGS)
+        click(hasText(s(R.string.look_title)))
+        click(hasText("Titanio claro"))
+        fun saved() = runBlocking { app.appearance().appearance.first() }
+        ui.waitUntil(5_000) { saved().selected == "titanio" && TmColors.Background == Color(0xFFEEF1F5) }
+        ui.onNode(hasText(s(R.string.look_new))).performScrollTo().performClick()
+        val name = hasSetTextAction() and hasText(s(R.string.look_default_name))
+        wait(name)
+        ui.onNode(name).performTextReplacement("Tema de prueba")
+        ui.onNode(hasTestTag("theme_code")).performScrollTo().performTextReplacement("#AA3300")
+        hideKeyboard()
+        ui.onNode(hasText(s(R.string.save))).performScrollTo().performClick()
+        ui.waitUntil(5_000) { saved().theme.run { this.name == "Tema de prueba" && accent == 0xFFAA3300.toInt() } }
+        wait(icon2("Tema de prueba"))
+        ui.onNode(icon2("Tema de prueba")).performScrollTo().performClick()
+        click(icon(R.string.delete))
+        ui.onAllNodes(hasText(s(R.string.delete)) and hasClickAction()).onFirst().performClick()
+        ui.waitUntil(5_000) { saved() == Appearance() && TmColors.Background == Color(0xFF0B0E13) }
+    }
+
+    private fun icon2(theme: String) = hasContentDescription(s(R.string.look_edit_named, theme))
+
+    @Test fun el_selector_encuentra_un_equipo_y_cambia_la_salida() = FakeRenderer(FakeRenderer.lan(), announce = true).use { fake ->
+        playLong()
+        click(hasTestTag("now_playing_button"))
+        click(icon(R.string.out_title))
+        wait(hasText(FakeRenderer.NAME))
+        ui.onNode(hasText(FakeRenderer.NAME)).performScrollTo().performClick()
+        ui.waitUntil(10_000) { fake.state == "PLAYING" }
+        wait(hasText(s(R.string.out_playing_on, FakeRenderer.NAME)))
+        ui.onNode(hasText(s(R.string.out_here))).performScrollTo().performClick()
+        ui.waitUntil(10_000) { fake.state == "STOPPED" && app.outputs().state.value.active == null }
     }
 
     companion object {
