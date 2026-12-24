@@ -1,6 +1,6 @@
 # Informe de entrega
 
-**Versión 0.5.0 · 2026-12-24 · sin publicar; la última publicada es la 0.4.0.** La parte local funciona en el emulador. El usuario confirmó que Spotify se conecta en su teléfono; la biblioteca de Spotify aún no se ha probado con una cuenta real.
+**Versión 0.5.0 · 2026-12-24 · versión preliminar publicada.** La parte local funciona en el emulador. El usuario confirmó que Spotify se conecta en su teléfono; la biblioteca de Spotify aún no se ha probado con una cuenta real.
 
 ## Terminado
 
@@ -66,4 +66,4 @@ SHA-256:
 3. Crear la clave de firma siguiendo la [guía](BUILD_GUIDE.md#firmar-la-versión-release).
 4. Definir `tonmeister.contact` antes de distribuir.
 
-El código está en un [repositorio público de GitHub](https://github.com/NikevX-coder/TonMeister). El APK 0.4.0 está en el [repositorio público de versiones](https://github.com/NikevX-coder/TonMeister-Releases/releases/tag/v0.4.0).
+El código está en un [repositorio público de GitHub](https://github.com/NikevX-coder/TonMeister). El APK 0.5.0 está en el [repositorio público de versiones](https://github.com/NikevX-coder/TonMeister-Releases/releases/tag/v0.5.0).

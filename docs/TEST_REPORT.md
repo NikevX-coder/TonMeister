@@ -124,6 +124,7 @@
 | MusicBrainz real | Correcta 2 veces; otras, 503 | `LiveProvidersTest` | 2026-12-23 | Depende de la carga del servicio | Parcial |
 | Cover Art Archive real | Conexión rechazada | `LiveProvidersTest` | 2026-12-23 | Un filtro de la red intercepta `archive.org` | **Fallida por la red** |
 | TheAudioDB real | Respuesta válida | Consulta directa | 2026-12-23 | No probada desde la app | Parcial |
+| Descarga pública de la 0.5.0 | Tamaño y SHA-256 iguales a los del APK probado | `curl` sin sesión | 2026-12-24 | | Correcta |
 | Descarga pública de la 0.4.0 | Tamaño y SHA-256 iguales a los del APK probado | `curl` sin sesión | 2026-12-24 | | Correcta |
 | Descarga pública de la 0.3.0 | Tamaño y SHA-256 iguales a los del APK probado | `curl` sin sesión | 2026-12-24 | Una primera descarga llegó cortada; la segunda, completa | Correcta |
 | Buscar actualizaciones | Una copia 0.1.9 detecta la 0.2.0; la 0.2.0 indica que está al día. Descarta borradores y enlaces ajenos | `ProvidersTest`, revisión manual con la versión publicada | 2026-12-24 | | Correcta |
