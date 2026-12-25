@@ -402,4 +402,26 @@
     <string name="out_err_network">Sin red local. Conéctate a una red Wi-Fi.</string>
     <string name="out_err_unreachable">El equipo no responde</string>
     <string name="out_err_lost">Se perdió la conexión con el equipo. La reproducción queda en pausa en este dispositivo.</string>
+    <string name="widgets_title">Widgets</string>
+    <string name="widgets_desc">Controles para la pantalla de inicio, con bordes de pintura o circulares</string>
+    <string name="widgets_note">Toca uno para añadirlo a la pantalla de inicio. Usan los colores del tema elegido y controlan la música local.</string>
+    <string name="widgets_paint">Bordes de pintura</string>
+    <string name="widgets_round">Bordes circulares</string>
+    <string name="widgets_unsupported">Tu pantalla de inicio no permite añadirlos desde aquí. Mantén pulsado un espacio vacío, elige Widgets y busca Tonmeister.</string>
+    <string name="widget_add">Añadir %1$s</string>
+    <string name="widget_open">Abrir Tonmeister: %1$s</string>
+    <string name="widget_empty_title" translatable="false">Tonmeister</string>
+    <string name="widget_empty">Toca para elegir música</string>
+    <string name="widget_brush">Pincelada</string>
+    <string name="widget_brush_desc">Trazos de pincel con portada, progreso y controles</string>
+    <string name="widget_splash">Salpicadura</string>
+    <string name="widget_splash_desc">La portada en una mancha de pintura</string>
+    <string name="widget_drip">Pintura fresca</string>
+    <string name="widget_drip_desc">Portada grande con pintura que gotea</string>
+    <string name="widget_disc">Disco</string>
+    <string name="widget_disc_desc">La portada como un vinilo, con aro de progreso</string>
+    <string name="widget_orbit">Órbita</string>
+    <string name="widget_orbit_desc">Círculo con portada, título y controles</string>
+    <string name="widget_capsule">Cápsula</string>
+    <string name="widget_capsule_desc">Barra de extremos redondos, de una fila</string>
 </resources>

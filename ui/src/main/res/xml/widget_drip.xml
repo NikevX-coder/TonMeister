@@ -1,0 +1,9 @@
+<appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
+    android:description="@string/widget_drip_desc"
+    android:initialLayout="@layout/widget_loading"
+    android:minWidth="250dp" android:minHeight="220dp"
+    android:minResizeWidth="200dp" android:minResizeHeight="200dp"
+    android:previewImage="@drawable/widget_preview_drip"
+    android:resizeMode="horizontal|vertical"
+    android:targetCellWidth="4" android:targetCellHeight="4"
+    android:widgetCategory="home_screen" />

@@ -5,7 +5,7 @@
 *High Fidelity Music Experience.* Reproductor de música local para Android con motor DSP propio y Spotify como fuente aparte.
 
 - **Desarrollado por:** BlackNoise. Inc
-- **Versión del código:** 0.5.0, preliminar
+- **Versión del código:** 0.6.0, preliminar
 - **Requisitos:** Android 15 (API 35) o superior
 - **Tecnología:** Kotlin, Jetpack Compose, Media3, Room, Hilt
 
@@ -30,6 +30,7 @@
 - **Audio Lab:** preamplificación, ecualizador gráfico de 10 bandas y paramétrico de 8, paso alto y bajo, graves, anchura estéreo, compresor, limitador, perfiles, medidores y diagnóstico de la salida.
 - **Salidas:** altavoces, audífonos y Echo con Alexa por Bluetooth, y equipos DLNA de la red. Los equipos DLNA reciben el archivo original, sin ecualizador.
 - **Apariencia:** siete temas y los que crees, fondo liso, degradado o con la portada, y transparencias.
+- **Widgets:** seis para la pantalla de inicio, tres con bordes de pintura y tres circulares, con los colores del tema.
 - **Metadatos y letras:** correcciones que no tocan el archivo, letras incorporadas o sincronizadas, y consultas opcionales a MusicBrainz, Cover Art Archive, LRCLIB y TheAudioDB.
 - **Actualizaciones:** consulta manual de las versiones publicadas en GitHub.
 

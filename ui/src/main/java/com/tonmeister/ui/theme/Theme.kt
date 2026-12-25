@@ -96,16 +96,16 @@ private fun scheme(p: Palette) = (if (p.light) lightColorScheme() else darkColor
     onError = Color(p.background),
 )
 
-/** Manrope variable (licencia OFL, docs/licenses). Un solo archivo da todos los pesos. */
+/** Inter variable (licencia OFL, docs/licenses). Un solo archivo da todos los pesos. */
 @OptIn(ExperimentalTextApi::class)
-private val manrope = FontFamily(
+private val inter = FontFamily(
     listOf(FontWeight.Normal, FontWeight.Medium, FontWeight.SemiBold, FontWeight.Bold).map {
-        Font(R.font.manrope, it, variationSettings = FontVariation.Settings(FontVariation.weight(it.weight)))
+        Font(R.font.inter, it, variationSettings = FontVariation.Settings(FontVariation.weight(it.weight)))
     },
 )
 
 private fun style(weight: FontWeight, size: Int, line: Int) =
-    TextStyle(fontFamily = manrope, fontWeight = weight, fontSize = size.sp, lineHeight = line.sp)
+    TextStyle(fontFamily = inter, fontWeight = weight, fontSize = size.sp, lineHeight = line.sp)
 
 /** Títulos y canciones en SemiBold, navegación y botones en Medium, y el resto en Regular. */
 private val typography = Typography(

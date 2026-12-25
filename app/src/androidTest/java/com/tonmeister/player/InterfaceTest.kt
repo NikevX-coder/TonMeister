@@ -42,6 +42,7 @@ import com.tonmeister.testing.TestMedia
 import com.tonmeister.ui.R
 import com.tonmeister.ui.nav.TopDestination
 import com.tonmeister.ui.theme.TmColors
+import com.tonmeister.ui.widget.WidgetKind
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.After
@@ -306,6 +307,13 @@ class InterfaceTest {
         click(icon(R.string.playlist_delete))
         click(hasText(s(R.string.delete)))
         ui.waitUntilDoesNotExist(hasText("Lista de prueba"), 10_000)
+    }
+
+    @Test fun ajustes_ofrece_los_seis_widgets() {
+        go(TopDestination.SETTINGS)
+        click(hasText(s(R.string.widgets_title)))
+        wait(hasText(s(R.string.widgets_note)))
+        WidgetKind.entries.forEach { ui.onNode(hasText(s(it.label)) and hasClickAction()).performScrollTo().assertIsDisplayed().assertIsEnabled() }
     }
 
     @Test fun crear_un_tema_lo_aplica_y_eliminarlo_devuelve_el_original() {

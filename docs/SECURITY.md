@@ -26,6 +26,7 @@
 - **Búsqueda de equipos DLNA:** solo al abrir el selector de salida o repetirla. No envía datos del usuario.
 - **Servidor de archivos para DLNA:** existe solo mientras se usa un equipo. Atiende únicamente a su dirección, con enlaces aleatorios a la pista actual y la anterior; no da acceso al resto de la biblioteca.
 - **Respuestas de los equipos DLNA:** solo se aceptan de direcciones privadas y del equipo que respondió, con tamaño máximo y sin DTD.
+- **Widgets:** sus receptores no están exportados. El título y la portada quedan visibles en la pantalla de inicio.
 - **Sin analíticas, cuentas propias ni publicidad.**
 
 ## Riesgos aceptados

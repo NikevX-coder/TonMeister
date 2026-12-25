@@ -24,6 +24,7 @@ import androidx.compose.material.icons.outlined.Palette
 import androidx.compose.material.icons.outlined.Refresh
 import androidx.compose.material.icons.outlined.RestartAlt
 import androidx.compose.material.icons.outlined.SpeakerGroup
+import androidx.compose.material.icons.outlined.Widgets
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.ListItem
@@ -101,7 +102,7 @@ class SettingsViewModel @Inject constructor(
 }
 
 @Composable
-fun SettingsScreen(app: AppViewModel, access: MusicAccess, onFolders: () -> Unit, onAppearance: () -> Unit, vm: SettingsViewModel = hiltViewModel()) {
+fun SettingsScreen(app: AppViewModel, access: MusicAccess, onFolders: () -> Unit, onAppearance: () -> Unit, onWidgets: () -> Unit, vm: SettingsViewModel = hiltViewModel()) {
     val scan by app.scan.collectAsStateWithLifecycle()
     val folders by vm.folders.collectAsStateWithLifecycle()
     var choosing by remember { mutableStateOf(false) }
@@ -114,6 +115,7 @@ fun SettingsScreen(app: AppViewModel, access: MusicAccess, onFolders: () -> Unit
         if (!access.granted) PermissionCard(access)
         Panel(R.string.set_look_sound) {
             Item(Icons.Outlined.Palette, stringResource(R.string.look_title), stringResource(R.string.look_desc), onClick = onAppearance)
+            Item(Icons.Outlined.Widgets, stringResource(R.string.widgets_title), stringResource(R.string.widgets_desc), onClick = onWidgets)
             Item(Icons.Outlined.SpeakerGroup, stringResource(R.string.out_title), stringResource(R.string.out_desc)) { choosing = true }
         }
         Panel(R.string.set_library) {

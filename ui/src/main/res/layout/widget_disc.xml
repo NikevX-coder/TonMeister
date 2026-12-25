@@ -1,0 +1,8 @@
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@android:id/background" android:layout_width="match_parent" android:layout_height="match_parent">
+    <FrameLayout android:id="@+id/widget_stage" android:layout_width="match_parent" android:layout_height="match_parent" android:layout_gravity="center">
+        <ImageView android:id="@+id/widget_art" android:layout_width="match_parent" android:layout_height="match_parent" android:importantForAccessibility="no" android:scaleType="fitXY" />
+        <ProgressBar android:id="@+id/widget_ring" style="@android:style/Widget.ProgressBar.Horizontal" android:layout_width="match_parent" android:layout_height="match_parent" android:progressDrawable="@drawable/widget_ring" android:rotation="-90" />
+        <ImageView android:id="@+id/widget_play" android:layout_width="48dp" android:layout_height="48dp" android:padding="11dp" android:src="@drawable/widget_play" android:contentDescription="@string/play" android:background="@drawable/widget_button_round" android:layout_gravity="center" />
+    </FrameLayout>
+</FrameLayout>

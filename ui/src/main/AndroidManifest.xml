@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <application>
+        <!-- Widgets de la pantalla de inicio. No exportados: solo los llama el sistema. -->
+        <receiver android:name=".widget.BrushWidget" android:exported="false" android:label="@string/widget_brush">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_brush" />
+        </receiver>
+        <receiver android:name=".widget.SplashWidget" android:exported="false" android:label="@string/widget_splash">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_splash" />
+        </receiver>
+        <receiver android:name=".widget.DripWidget" android:exported="false" android:label="@string/widget_drip">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_drip" />
+        </receiver>
+        <receiver android:name=".widget.DiscWidget" android:exported="false" android:label="@string/widget_disc">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_disc" />
+        </receiver>
+        <receiver android:name=".widget.OrbitWidget" android:exported="false" android:label="@string/widget_orbit">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_orbit" />
+        </receiver>
+        <receiver android:name=".widget.CapsuleWidget" android:exported="false" android:label="@string/widget_capsule">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_capsule" />
+        </receiver>
+    </application>
+</manifest>

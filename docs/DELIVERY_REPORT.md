@@ -1,6 +1,6 @@
 # Informe de entrega
 
-**Versión 0.5.0 · 2026-12-24 · versión preliminar publicada.** La parte local funciona en el emulador. El usuario confirmó que Spotify se conecta en su teléfono; la biblioteca de Spotify aún no se ha probado con una cuenta real.
+**Versión 0.6.0 · 2026-12-24 · código subido; el último APK publicado es el 0.5.0.** La parte local funciona en el emulador. El usuario confirmó que Spotify se conecta en su teléfono; la biblioteca de Spotify aún no se ha probado con una cuenta real.
 
 ## Terminado
 
@@ -9,6 +9,7 @@
 - Audio Lab completo, con los modos NORMAL, ADVANCED y REFERENCE.
 - Corrección de metadatos, letras sincronizadas y caché.
 - Interfaz vertical y horizontal, con la identidad visual 2, botón central y transiciones.
+- **0.6.0:** seis widgets, con bordes de pintura o circulares, y tipografía Inter.
 - **0.5.0:** selector de salida con Bluetooth, Alexa y DLNA; temas propios, fondos y transparencias.
 - **0.4.0:** guía de ecualización en el espectro y reproductor de Spotify con los mandos del local.
 - **0.3.0:** pantalla de bloqueo mejorada y modos de portada, letras y espectro.
@@ -23,6 +24,7 @@
 - **Buscar actualizaciones:** comprobado con la versión publicada; falta el paso por el navegador en un teléfono.
 - **ALAC:** se reconoce, pero solo suena si el dispositivo trae decodificador.
 - **REFERENCE:** no altera las muestras, pero no garantiza salida bit-perfect.
+- **Widgets:** probados en la pantalla de inicio de Google, en el emulador. **Sin probar** en One UI ni en un teléfono.
 
 ## Pendiente
 
@@ -36,18 +38,18 @@
 
 | APK | Ubicación | Tamaño | Firma |
 |---|---|---|---|
-| Debug | `app/build/outputs/apk/debug/app-debug.apk` | 81,2 MB | Clave de depuración |
-| Release | `app/build/outputs/apk/release/app-release-unsigned.apk` | 6,2 MB | **Sin firmar: no se instala** |
+| Debug | `app/build/outputs/apk/debug/app-debug.apk` | 81,8 MB | Clave de depuración |
+| Release | `app/build/outputs/apk/release/app-release-unsigned.apk` | 6,7 MB | **Sin firmar: no se instala** |
 
 SHA-256:
 
-- Debug: `4bcbd95ddbdba90c9888088029fe3efbbba4ba4f45d5b96947e582c66828d761` (compilado con Client ID de Spotify)
-- Release: `722c9cd659a8ecfe1fd419b10423b0e1d879847842c246ae1caa96c18f240cb6`
+- Debug: `11baa3f7e9a1923de25f70cd46a6d632d380dacc3568f87e6e182abe261e9ee2` (compilado con Client ID de Spotify)
+- Release: `b6359b0504318fe2aed504952c2af8267e91685e0f755fb719a0a31def82223d`
 
 ## Pruebas
 
 - **Unitarias:** 81 de 81 correctas.
-- **Instrumentadas:** 76 correctas, 0 fallidas, 21 omitidas.
+- **Instrumentadas:** 81 correctas, 0 fallidas, 21 omitidas.
 - **Servicios reales (2026-12-23):** 1 correcta y 1 fallida, por el filtro de la red.
 - **Dispositivo verificado:** solo el emulador Android 16. Detalle en el [informe de pruebas](TEST_REPORT.md).
 

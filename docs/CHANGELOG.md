@@ -1,5 +1,18 @@
 # Cambios
 
+## 0.6.0 — sin publicar
+
+### Añadido
+
+- **Widgets con bordes de pintura:** Pincelada, Salpicadura y Pintura fresca.
+- **Widgets con bordes circulares:** Disco, Órbita y Cápsula.
+- Todos muestran la portada, controlan la música local y usan los colores del tema. Funcionan con la aplicación cerrada.
+- **Ajustes › Widgets:** vista previa de cada uno y botón para añadirlo a la pantalla de inicio.
+
+### Cambiado
+
+- **Tipografía Inter** en lugar de Manrope en toda la aplicación, incluida en el APK (licencia OFL). Los widgets usan la del sistema, porque Android no carga ahí fuentes propias.
+
 ## 0.5.0 — 2026-12-24
 
 ### Añadido

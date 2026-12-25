@@ -1,6 +1,6 @@
 # Informe de pruebas
 
-- **Versión:** 0.5.0
+- **Versión:** 0.6.0
 - **Fecha:** 2026-12-24. Las pruebas automáticas se repitieron todas; las revisiones manuales conservan su fecha original
 - **Dispositivo:** emulador `sdk_gphone64_x86_64`, Android 16 (API 36). **No se probó en ningún teléfono real.**
 - **Audio de prueba:** archivos sintéticos generados por `tools/generate_test_audio.py`. No se usó música del usuario.
@@ -15,12 +15,12 @@
 | Unitarias `:dlna` (equipo simulado) | 6 | 6 | 0 | 0 |
 | Instrumentadas `:data` | 18 | 18 | 0 | 0 |
 | Instrumentadas `:playback` | 38 | 17 | 0 | 21 |
-| Instrumentadas `:app` | 41 | 41 | 0 | 0 |
+| Instrumentadas `:app` | 46 | 46 | 0 | 0 |
 | Servicios reales (`LiveProvidersTest`, 2026-12-23) | 2 | 1 | **1** | 0 |
-| Lint | — | 0 errores | — | 27 avisos |
+| Lint | — | 0 errores | — | 35 avisos |
 
 - **Omitidas:** 20 combinan una prueba con un formato al que no se aplica. La otra es ALAC, sin decodificador en el emulador.
-- **Avisos de lint:** casi todos señalan versiones más nuevas. Los demás son el servicio exportado ([motivo](SECURITY.md#riesgos-aceptados)), un recurso sin uso y una mejora de estilo.
+- **Avisos de lint:** casi todos señalan versiones más nuevas. Los demás son los contenedores de los widgets, que fijan su tamaño y no sobran, el servicio exportado ([motivo](SECURITY.md#riesgos-aceptados)), un recurso sin uso y una mejora de estilo.
 
 ## Reproducción
 
@@ -63,6 +63,18 @@
 | Contraste | Suficiente en los 7 temas y en 3.000 combinaciones al azar | `AppearanceTest` | 2026-12-24 | Sobre fondo liso | Correcta |
 | Crear, aplicar y eliminar un tema | Según lo esperado | `InterfaceTest` | 2026-12-24 | | Correcta |
 | Tema claro, portada de fondo, transparencia y horizontal | Se leen bien | Revisión manual | 2026-12-24 | Sin medir la fluidez en un teléfono | Correcta |
+
+## Widgets
+
+| Prueba | Resultado | Evidencia | Fecha | Observaciones | Estado |
+|---|---|---|---|---|---|
+| Enlazar los seis y seguir a la música | Título, portada y estado al día | `WidgetTest` | 2026-12-24 | | Correcta |
+| Botones | Pausan, reanudan y cambian de pista | `WidgetTest`, revisión manual | 2026-12-24 | | Correcta |
+| Colores del tema | Cambian con el tema elegido | `WidgetTest` | 2026-12-24 | | Correcta |
+| Tamaños mínimo, normal y grande | Ningún texto ni botón queda cortado | `WidgetTest`, revisión visual | 2026-12-24 | | Correcta |
+| Añadir desde Ajustes | Android pide confirmación y lo coloca | `InterfaceTest`, revisión manual | 2026-12-24 | Pantalla de inicio de Google | Correcta |
+| Reproducir con la aplicación cerrada | Continúa la última cola por donde iba | Revisión manual, sin proceso previo | 2026-12-24 | | Correcta |
+| One UI y otras pantallas de inicio, consumo | — | — | — | Requiere un teléfono | **No verificada** |
 
 ## Modos de reproducción
 
@@ -147,6 +159,8 @@
 
 | Prueba | Resultado | Evidencia | Fecha | Observaciones | Estado |
 |---|---|---|---|---|---|
+| Debug 0.6.0 | Se instala y pasa las 46 pruebas de la aplicación | `adb install -r`, suite `:app` | 2026-12-24 | | Correcta |
+| Release 0.6.0 | Se instala, abre, reproduce y actualiza los widgets | Copia firmada con la clave de depuración | 2026-12-24 | El APK entregado no está firmado | Correcta |
 | Debug 0.5.0 | Se instala y pasa las 41 pruebas de la aplicación | `adb install -r`, suite `:app` | 2026-12-24 | | Correcta |
 | Release 0.5.0 | Se instala, abre, busca equipos y cambia de tema | Copia firmada con la clave de depuración | 2026-12-24 | El APK entregado no está firmado. No se probó DLNA con esta variante | Correcta |
 | Debug 0.3.0 | Se instala y abre | `adb install -r` | 2026-12-24 | | Correcta |
@@ -154,6 +168,7 @@
 
 ## Fallos encontrados y resueltos
 
+- **Widgets que retenían los avisos de Android (0.6.0):** con la cola vacía, cada uno esperaba 4 s y retrasaba los demás avisos a la aplicación. Ahora solo espera el primero, al arrancar.
 - **Volumen DLNA perdido al conectar (0.5.0):** un cambio en ese instante no llegaba al equipo.
 - **Fondos de gris medio ilegibles (0.5.0):** ni el texto claro ni el oscuro contrastaban; la paleta ahora ajusta también el fondo.
 - **DSP sin efecto en FLAC y 24 bits:** Media3 omite los procesadores con salida float. Resuelto con `DspAudioSink`.

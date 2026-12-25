@@ -53,6 +53,14 @@ graph TD
 - **Letras:** `LyricsPanel` es el mismo componente en este modo y en la pantalla completa; `LyricsViewModel` no se duplica.
 - **Espectro:** solo se calcula mientras se ve. Ver [motor de audio](AUDIO_ENGINE.md#espectro).
 
+## Widgets
+
+- **Código:** `ui/widget`. `Widgets` observa el mismo `PlaybackController` que las pantallas; no hay otra sesión ni otro reproductor.
+- **Tecnología:** `RemoteViews` del sistema, sin dependencias añadidas.
+- **Dibujo:** `WidgetPainter` genera la pintura y los círculos con semillas fijas y la paleta del tema. Solo se repite si cambian la portada, el tema o el tamaño.
+- **Consumo:** sin widgets colocados no hay trabajo. El progreso se actualiza cada 10 s, solo si suena y la pantalla está encendida.
+- **Alcance:** música local. Spotify solo está enlazado mientras la aplicación está a la vista.
+
 ## Dos fuentes separadas
 
 | | Biblioteca local | Spotify |

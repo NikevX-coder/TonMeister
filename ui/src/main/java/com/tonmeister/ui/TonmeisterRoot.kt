@@ -103,12 +103,14 @@ import com.tonmeister.ui.spotify.SpotifyQueueScreen
 import com.tonmeister.ui.spotify.SpotifySearchScreen
 import com.tonmeister.ui.theme.TmColors
 import com.tonmeister.ui.theme.TonmeisterTheme
+import com.tonmeister.ui.widget.WidgetsScreen
 import kotlinx.coroutines.launch
 
 private const val SEARCH = "search"
 private const val FOLDERS = "folders"
 private const val QUEUE = "queue"
 private const val APPEARANCE = "appearance"
+private const val WIDGETS = "widgets"
 private const val THEME = "theme"
 private const val NEW = "new"
 private const val LYRICS = "lyrics"
@@ -200,8 +202,9 @@ fun TonmeisterRoot() = TonmeisterTheme {
                     composable(TopDestination.LIBRARY.route) { WithSearch(search) { LibraryScreen(app, player, access, ::open, { menu = it }) } }
                     composable(SEARCH) { SearchScreen(app, { nav.popBackStack() }, ::open, { menu = it }) }
                     composable(TopDestination.AUDIO_LAB.route) { AudioLabScreen() }
-                    composable(TopDestination.SETTINGS.route) { SettingsScreen(app, access, { nav.navigate(FOLDERS) }, { nav.navigate(APPEARANCE) }) }
+                    composable(TopDestination.SETTINGS.route) { SettingsScreen(app, access, { nav.navigate(FOLDERS) }, { nav.navigate(APPEARANCE) }, { nav.navigate(WIDGETS) }) }
                     composable(APPEARANCE) { AppearanceScreen({ nav.popBackStack() }, { nav.navigate("$THEME/${it ?: NEW}") }) }
+                    composable(WIDGETS) { WidgetsScreen { nav.popBackStack() } }
                     composable("$THEME/{id}") { e -> ThemeEditorScreen(e.arguments!!.getString("id").takeIf { it != NEW }, { nav.popBackStack() }) }
                     composable(FOLDERS) { FoldersScreen(access, { nav.popBackStack() }) }
                     composable("detail/{kind}/{arg}") { DetailScreen(app, { nav.popBackStack() }, ::open, { menu = it }) }
