@@ -11,14 +11,14 @@
 
 ## Descargar
 
-**[Descargar Tonmeister 0.5.0 (APK, 81 MB)](https://github.com/NikevX-coder/TonMeister-Releases/releases/download/v0.5.0/Tonmeister-0.5.0-debug.apk)** · [Todas las versiones](https://github.com/NikevX-coder/TonMeister-Releases/releases)
+**[Descargar Tonmeister 0.6.0 (APK, 82 MB)](https://github.com/NikevX-coder/TonMeister-Releases/releases/download/v0.6.0/Tonmeister-0.6.0-debug.apk)** · [Todas las versiones](https://github.com/NikevX-coder/TonMeister-Releases/releases)
 
 - **Acceso:** la descarga es pública. El código está en este repositorio, también público.
 - **Instalación:** abre el APK en el teléfono y permite instalar aplicaciones de ese origen.
 - **Compilación Debug,** firmada con una clave de desarrollo. Una futura versión con firma de producción exigirá desinstalar esta, y se perderán listas, favoritos e historial.
-- **Probada en un emulador** con Android 16. La biblioteca y los mandos nuevos de Spotify aún no se han probado con una cuenta real, ni las salidas con un Echo, altavoces o equipos DLNA reales.
+- **Probada en un emulador** con Android 16. La biblioteca y los mandos nuevos de Spotify aún no se han probado con una cuenta real, ni las salidas con un Echo, altavoces o equipos DLNA reales, ni los widgets en un teléfono.
 - **Spotify en modo de desarrollo:** solo pueden conectarse las cuentas autorizadas por el desarrollador, con un máximo de 5.
-- **SHA-256:** `4bcbd95ddbdba90c9888088029fe3efbbba4ba4f45d5b96947e582c66828d761`
+- **SHA-256:** `11baa3f7e9a1923de25f70cd46a6d632d380dacc3568f87e6e182abe261e9ee2`
 
 ## Qué hace
 
